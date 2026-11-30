@@ -6,6 +6,7 @@ import {
   IconBoxPadding,
   IconChecklist,
   IconInfoCircle,
+  IconListDetails,
   IconPackages,
   IconShoppingCart,
   IconSitemap,
@@ -66,6 +67,7 @@ import InstalledItemsTable from '../../tables/stock/InstalledItemsTable';
 import { StockItemTable } from '../../tables/stock/StockItemTable';
 import StockItemTestResultTable from '../../tables/stock/StockItemTestResultTable';
 import TransferOrderAllocationTable from '../../tables/stock/TransferOrderAllocationTable';
+import { BottleStockSummary } from './BottleStockSummary';
 import { StockDetailsPanel } from './StockDetailsPanel';
 
 export default function StockDetail() {
@@ -75,6 +77,8 @@ export default function StockDetail() {
   const user = useUserState();
 
   const globalSettings = useGlobalSettingsState();
+  const bottleWorkspace = globalSettings.isSet('STOCK_BOTTLE_WORKSPACE');
+  const purchasingVisible = user.hasViewVisible(UserRoles.purchase_order);
 
   const enableExpiry = useMemo(
     () => globalSettings.isSet('STOCK_ENABLE_EXPIRY'),
@@ -96,6 +100,7 @@ export default function StockDetail() {
     params: {
       part_detail: true,
       location_detail: true,
+      borrower_name: true,
       path_detail: true,
       tags: true
     }
@@ -173,6 +178,7 @@ export default function StockDetail() {
   }, [trackedBomItemQuery, stockitem]);
 
   const stockPanels: PanelType[] = useMemo(() => {
+    const bottleLocation = stockitem.loan_return_location ?? stockitem.location;
     return [
       {
         name: 'details',
@@ -184,6 +190,19 @@ export default function StockDetail() {
             allowImageEdit
             showSerialNav
             refreshInstance={refreshInstance}
+          />
+        )
+      },
+      {
+        name: 'bottle-summary',
+        label: t`Same Part at This Location`,
+        icon: <IconListDetails />,
+        hidden: !bottleLocation || !!stockitem.serial || !stockitem.part,
+        content: (
+          <BottleStockSummary
+            key={bottleLocation}
+            locationId={bottleLocation}
+            partId={stockitem.part}
           />
         )
       },
@@ -437,12 +456,87 @@ export default function StockDetail() {
     };
   }, [stockitem]);
 
+  const isMyLoan = stockitem.loaned_to === user.userId() && !!stockitem.loaned_to;
+  const isEmptyReturn =
+    isMyLoan && !!stockitem.opened_at && Number(stockitem.quantity) === 0;
+  const loanAction = isEmptyReturn
+    ? t`Return Empty Bottle`
+    : isMyLoan
+      ? t`Return Loan`
+      : t`Check Out`;
+  const stockLoan = useCreateApiFormModal({
+    url: isMyLoan ? ApiEndpoints.stock_checkin : ApiEndpoints.stock_checkout,
+    pk: stockitem.pk,
+    title: isMyLoan ? t`Return Stock Item` : t`Check Out Stock Item`,
+    submitText: loanAction,
+    successMessage: isMyLoan ? t`Stock item returned` : t`Stock item checked out`,
+    preFormContent: (
+      <StylishText>
+        {isMyLoan
+          ? t`Return this item to its original location?`
+          : t`Check out the entire stock item without changing its quantity?`}
+      </StylishText>
+    ),
+    onFormSuccess: refreshInstance
+  });
+
+  const bottleFormProps = {
+    url: ApiEndpoints.stock_bottle,
+    pk: stockitem.pk,
+    onFormSuccess: refreshInstance
+  };
+  const openBottle = useCreateApiFormModal({
+    ...bottleFormProps,
+    title: t`Open Bottle`,
+    submitText: t`Confirm Opening`,
+    successMessage: t`Bottle opened`,
+    preFormContent: (
+      <StylishText>{t`Record the first opening of this bottle?`}</StylishText>
+    ),
+    fields: { action: { hidden: true, value: 'open' } }
+  });
+  const useBottle = useCreateApiFormModal({
+    ...bottleFormProps,
+    title: t`Record Bottle Usage`,
+    submitText: t`Record Usage`,
+    successMessage: t`Bottle usage recorded`,
+    fields: {
+      action: { hidden: true, value: 'use' },
+      quantity: {
+        field_type: 'decimal',
+        label: t`Amount Used`,
+        description: `${t`Remaining Quantity`}: ${formatDecimal(stockitem.quantity)} ${part?.units ?? ''}`,
+        required: true
+      }
+    }
+  });
+  const archiveBottle = useCreateApiFormModal({
+    ...bottleFormProps,
+    title: t`Archive Empty Bottle`,
+    submitText: t`Archive`,
+    successMessage: t`Empty bottle archived`,
+    preFormContent: (
+      <StylishText>
+        {t`Confirm processing is complete. The bottle record and barcode will be retained.`}
+      </StylishText>
+    ),
+    fields: { action: { hidden: true, value: 'archive' } }
+  });
+
+  const bottleWorkflow = !!(stockitem.loaned_to || stockitem.opened_at);
+  const canRecordBottle =
+    user.hasChangeRole(UserRoles.stock) &&
+    isMyLoan &&
+    !stockitem.serial &&
+    stockitem.quantity > 0;
   const stockAdjustActions = useStockAdjustActions({
     formProps: stockOperationProps,
     delete: false,
     changeBatch: false,
-    add: !stockitem.serial,
-    remove: !stockitem.serial,
+    count: !bottleWorkflow,
+    transfer: !stockitem.loaned_to && !stockitem.empty_returned_at,
+    add: !bottleWorkflow && !stockitem.serial,
+    remove: !bottleWorkflow && !stockitem.serial,
     assign: !!stockitem.in_stock && stockitem.part_detail?.salable,
     return: !!stockitem.consumed_by || !!stockitem.customer,
     merge: false
@@ -557,9 +651,39 @@ export default function StockDetail() {
         actions={[
           ...stockAdjustActions.menuActions,
           {
+            name: loanAction,
+            icon: <InvenTreeIcon icon='transfer' />,
+            hidden:
+              !user.hasChangeRole(UserRoles.stock) ||
+              (!isMyLoan &&
+                (!!stockitem.loaned_to ||
+                  !stockitem.location ||
+                  !stockitem.in_stock ||
+                  stockitem.allocated > 0)),
+            onClick: stockLoan.open
+          },
+          {
+            name: t`Open Bottle`,
+            hidden: !canRecordBottle || !!stockitem.opened_at,
+            onClick: openBottle.open
+          },
+          {
+            name: t`Record Usage`,
+            hidden: !canRecordBottle || !stockitem.opened_at,
+            onClick: useBottle.open
+          },
+          {
+            name: t`Archive Empty Bottle`,
+            hidden:
+              !user.hasChangeRole(UserRoles.stock) ||
+              !stockitem.empty_returned_at || !!stockitem.bottle_archived_at,
+            onClick: archiveBottle.open
+          },
+          {
             name: t`Serialize`,
             tooltip: t`Serialize stock`,
             hidden:
+              bottleWorkflow ||
               serialized ||
               stockitem?.quantity < 1 ||
               stockitem?.part_detail?.trackable != true,
@@ -572,6 +696,7 @@ export default function StockDetail() {
             name: t`Disassemble`,
             tooltip: t`Disassemble this stock item into its component parts`,
             hidden:
+              bottleWorkspace ||
               !user.hasAddRole(UserRoles.stock) ||
               !stockitem.in_stock ||
               stockitem.part_detail?.assembly != true,
@@ -584,6 +709,7 @@ export default function StockDetail() {
             name: t`Order`,
             tooltip: t`Order Stock`,
             hidden:
+              !purchasingVisible ||
               !user.hasAddRole(UserRoles.purchase_order) ||
               !stockitem.part_detail?.active ||
               !stockitem.part_detail?.purchaseable,
@@ -613,7 +739,7 @@ export default function StockDetail() {
             onClick: () => convertStockItem.open()
           },
           DeleteItemAction({
-            hidden: !user.hasDeleteRole(UserRoles.stock),
+            hidden: bottleWorkflow || !user.hasDeleteRole(UserRoles.stock),
             onClick: () => deleteStockItem.open()
           })
         ]}
@@ -625,6 +751,16 @@ export default function StockDetail() {
     stockitem,
     part,
     user,
+    isMyLoan,
+    loanAction,
+    canRecordBottle,
+    bottleWorkflow,
+    bottleWorkspace,
+    purchasingVisible,
+    stockLoan.open,
+    openBottle.open,
+    useBottle.open,
+    archiveBottle.open,
     stockAdjustActions.menuActions
   ]);
 
@@ -649,6 +785,12 @@ export default function StockDetail() {
     return instanceQuery.isLoading
       ? []
       : [
+          <DetailsBadge
+            color='orange'
+            label={t`Checked Out`}
+            tooltip={t`This item is on loan`}
+            visible={!!stockitem.loaned_to}
+          />,
           <DetailsBadge
             color='yellow'
             label={t`In Production`}
@@ -796,6 +938,10 @@ export default function StockDetail() {
           </NavigationTree>
         </Stack>
       </InstanceDetail>
+      {stockLoan.modal}
+      {openBottle.modal}
+      {useBottle.modal}
+      {archiveBottle.modal}
       {editStockItem.modal}
       {deleteStockItem.modal}
       {convertStockItem.modal}

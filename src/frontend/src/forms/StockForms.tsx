@@ -1481,7 +1481,8 @@ function mapAdjustmentItems(items: any[], mergeDefault?: boolean) {
 
 function stockTransferFields(
   items: any[],
-  mergeDefault = false
+  mergeDefault: boolean,
+  allowMerge: boolean
 ): ApiFormFieldSet {
   if (!items) {
     return {};
@@ -1495,7 +1496,9 @@ function stockTransferFields(
   const fields: ApiFormFieldSet = {
     items: {
       field_type: 'table',
-      value: mapAdjustmentItems(items, mergeDefault),
+      value: mapAdjustmentItems(items, mergeDefault).map((item) =>
+        allowMerge ? item : { ...item, merge: false }
+      ),
       modelRenderer: (row: TableFieldRowProps) => {
         const record = records[row.item.pk];
 
@@ -1505,7 +1508,7 @@ function stockTransferFields(
             transfer
             changeStatus
             setMax
-            transferMerge
+            transferMerge={allowMerge}
             key={row.rowId}
             record={record}
           />
@@ -2031,7 +2034,8 @@ export function useTransferStockItem(props: StockOperationProps) {
     (items: any[]) =>
       stockTransferFields(
         items,
-        globalSettings.isSet('STOCK_MERGE_ON_TRANSFER')
+        globalSettings.isSet('STOCK_MERGE_ON_TRANSFER'),
+        !globalSettings.isSet('STOCK_BOTTLE_WORKSPACE')
       ),
     [globalSettings]
   );

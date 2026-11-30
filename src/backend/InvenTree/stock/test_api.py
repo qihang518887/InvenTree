@@ -5,11 +5,13 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 from unittest.mock import patch
 
+from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 from django.db.models import Model
 from django.test.utils import override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 import pytest
 from djmoney.money import Money
@@ -4485,6 +4487,51 @@ class StockTransferMergeTest(StockAPITestCase):
         existing.refresh_from_db()
         self.assertEqual(existing.quantity, 100)
 
+    def test_whole_bottle_transfer_preserves_stock_identity(self):
+        """Moving a whole bottle keeps its barcode and each bottle's own quantity."""
+        self.ensurePluginsLoaded()
+        bottles = [
+            StockItem.objects.create(
+                part=self.part, location=location, quantity=quantity
+            )
+            for location, quantity in (
+                (self.source_loc, Decimal('12.5')),
+                (self.source_loc, Decimal('25')),
+                (self.dest, Decimal('50')),
+            )
+        ]
+        incoming = bottles[0]
+        stock = StockItem.objects.filter(part=self.part)
+        original_count = stock.count()
+        expected = {bottle.pk: (bottle.barcode, bottle.quantity) for bottle in bottles}
+        self.assertEqual(len({barcode for barcode, _ in expected.values()}), 3)
+
+        self.post(
+            self.url,
+            {
+                'items': [{'pk': incoming.pk, 'quantity': '12.5', 'merge': False}],
+                'location': self.dest.pk,
+            },
+            expected_code=201,
+        )
+
+        incoming.refresh_from_db()
+        self.assertEqual(incoming.location_id, self.dest.pk)
+        self.assertEqual(stock.count(), original_count)
+        self.assertEqual(
+            {
+                bottle.pk: (bottle.barcode, bottle.quantity)
+                for bottle in stock.filter(pk__in=expected)
+            },
+            expected,
+        )
+        response = self.post(
+            reverse('api-barcode-scan'),
+            {'barcode': expected[incoming.pk][0]},
+            expected_code=200,
+        )
+        self.assertEqual(response.data['stockitem']['pk'], incoming.pk)
+
     def test_transfer_with_merge_combines_lots(self):
         """Transfer with merge combines into an existing compatible lot."""
         existing = StockItem.objects.create(
@@ -4756,6 +4803,292 @@ class StockTransferMergeTest(StockAPITestCase):
 
         self.assertEqual(
             StockItem.objects.filter(part=self.part, location=self.dest).count(), 2
+        )
+
+
+class StockItemLoanTest(StockAPITestCase):
+    """Tests for self-service checkout and return of a whole stock item."""
+
+    is_staff = False
+    roles = ['stock.change', 'part.view']
+
+    def test_checkout_and_return_same_stock_item(self):
+        """Checkout preserves quantity and identity and only the borrower can return it."""
+        self.ensurePluginsLoaded()
+        home = StockLocation.objects.get(pk=5)
+        item = StockItem.objects.create(
+            part_id=1, location=home, quantity=Decimal('12.5')
+        )
+        barcode = item.barcode
+        checkout = reverse('api-stock-item-checkout', kwargs={'pk': item.pk})
+        checkin = reverse('api-stock-item-checkin', kwargs={'pk': item.pk})
+        detail = reverse('api-stock-detail', kwargs={'pk': item.pk})
+
+        self.post(checkout, {}, expected_code=204)
+        held = self.get(detail).data
+        self.assertIsNone(held['location'])
+        self.assertFalse(held['in_stock'])
+        self.assertEqual(held['loan_return_location'], home.pk)
+        self.assertEqual(held['loaned_to'], self.user.pk)
+        item.refresh_from_db()
+        self.assertFalse(item.can_merge())
+        self.assertFalse(item.can_delete())
+        with self.assertRaises(ValidationError):
+            item.splitStock(Decimal('1'))
+        self.post(checkout, {}, expected_code=400)
+        self.patch(detail, {'location': 2}, expected_code=400)
+
+        other = get_user_model().objects.create_user(username='other_borrower')
+        other.groups.add(self.group)
+        self.client.force_authenticate(user=other)
+        self.post(checkin, {}, expected_code=403)
+        self.client.force_authenticate(user=self.user)
+
+        self.post(checkin, {}, expected_code=204)
+        item.refresh_from_db()
+        self.assertEqual(item.location_id, home.pk)
+        self.assertIsNone(item.loaned_to_id)
+        self.assertIsNone(item.loan_return_location_id)
+        self.assertEqual(item.quantity, Decimal('12.5'))
+        self.assertEqual(item.barcode, barcode)
+        self.assertEqual(
+            list(
+                stock_events(item, event_type=StockHistoryCode.STOCK_MOVE).values_list(
+                    'actor_id', flat=True
+                )
+            ),
+            [self.user.pk, self.user.pk],
+        )
+
+
+class StockBottleSummaryTest(StockAPITestCase):
+    """Verify that cabinet totals agree with the bottle drill-down and original codes."""
+
+    roles = ['stock.view', 'stock_location.view', 'part.view']
+    is_staff = False
+
+    def test_cabinet_scope_and_bottle_drilldown(self):
+        """Keep parts, opening state, and loan state separate across shelf locations."""
+        self.ensurePluginsLoaded()
+        cabinet = StockLocation.objects.create(name='Summary cabinet')
+        top = StockLocation.objects.create(name='Top', parent=cabinet)
+        bottom = StockLocation.objects.create(name='Bottom', parent=cabinet)
+        other = StockLocation.objects.create(name='Other cabinet')
+        solid = Part.objects.create(name='Summary solid', units='g')
+        liquid = Part.objects.create(name='Summary liquid', units='mL')
+        opened = timezone.now()
+
+        sealed = [
+            StockItem.objects.create(
+                part=solid, location=top, quantity=Decimal('1.23456')
+            ),
+            StockItem.objects.create(
+                part=solid, location=bottom, quantity=Decimal('2.00001')
+            ),
+        ]
+        for amount, date in [
+            (Decimal('0.25'), opened),
+            (Decimal('1.25'), opened - timedelta(days=1)),
+        ]:
+            StockItem.objects.create(
+                part=solid, location=top, quantity=amount, opened_at=date
+            )
+
+        loan = StockItem.objects.create(
+            part=solid,
+            loan_return_location=bottom,
+            loaned_to=self.user,
+            quantity=Decimal('0.125'),
+            opened_at=opened,
+        )
+        empty_on_loan = StockItem.objects.create(
+            part=solid,
+            loan_return_location=top,
+            loaned_to=self.user,
+            quantity=0,
+            opened_at=opened,
+        )
+        StockItem.objects.create(part=liquid, location=top, quantity=9)
+        StockItem.objects.create(part=solid, location=other, quantity=10)
+        StockItem.objects.create(
+            part=solid, loan_return_location=other, loaned_to=self.user, quantity=10
+        )
+        StockItem.objects.create(
+            part=solid, location=top, quantity=0, empty_returned_at=opened
+        )
+        StockItem.objects.create(
+            part=solid, quantity=0, empty_returned_at=opened, bottle_archived_at=opened
+        )
+
+        summary = reverse('api-location-bottle-summary', kwargs={'pk': cabinet.pk})
+        rows = self.get(summary).data
+        self.assertEqual(
+            {
+                (r['part'], r['opened'], r['on_loan']): (
+                    r['bottles'],
+                    r['quantity'],
+                    r['units'],
+                )
+                for r in rows
+            },
+            {
+                (solid.pk, False, False): (2, '3.23457', 'g'),
+                (solid.pk, True, False): (2, '1.5', 'g'),
+                (solid.pk, True, True): (2, '0.125', 'g'),
+                (liquid.pk, False, False): (1, '9', 'mL'),
+            },
+        )
+        items = self.get(
+            reverse('api-stock-list'),
+            data={
+                'part': solid.pk,
+                'include_variants': 'false',
+                'bottle_location': cabinet.pk,
+                'bottle_on_loan': 'false',
+                'bottle_opened': 'false',
+            },
+        ).data
+        self.assertEqual({item['pk'] for item in items}, {item.pk for item in sealed})
+        loans = self.get(
+            reverse('api-stock-list'),
+            data={
+                'part': solid.pk,
+                'include_variants': 'false',
+                'bottle_location': cabinet.pk,
+                'bottle_on_loan': 'true',
+                'bottle_opened': 'true',
+                'borrower_name': 'true',
+                'loan_return_location_detail': 'true',
+            },
+        ).data
+        self.assertEqual(
+            {row['pk']: row['loan_return_location_detail']['pk'] for row in loans},
+            {loan.pk: bottom.pk, empty_on_loan.pk: top.pk},
+        )
+        self.assertTrue(
+            all(row['borrower_name'] == self.user.username for row in loans)
+        )
+        shelf = self.get(
+            reverse('api-location-bottle-summary', kwargs={'pk': bottom.pk})
+        ).data
+        self.assertEqual(
+            [(r['on_loan'], r['bottles']) for r in shelf], [(False, 1), (True, 1)]
+        )
+
+        for model, record in [('stockitem', loan), ('stocklocation', cabinet)]:
+            scan = self.post(
+                reverse('api-barcode-scan'),
+                {'barcode': record.barcode},
+                expected_code=200,
+            )
+            self.assertEqual(scan.data[model]['pk'], record.pk)
+
+        detail = self.get(
+            reverse('api-stock-detail', kwargs={'pk': loan.pk}),
+            data={'borrower_name': 'true', 'loan_return_location_detail': 'true'},
+        ).data
+        self.assertEqual(detail['borrower_name'], self.user.username)
+        self.assertEqual(detail['loan_return_location_detail']['pk'], bottom.pk)
+        self.assertIsNone(detail['location'])
+        self.assertIsNotNone(detail['opened_at'])
+
+        self.client.force_authenticate(
+            user=get_user_model().objects.create_user(username='no_stock_access')
+        )
+        self.get(summary, expected_code=403)
+
+
+class StockBottleLifecycleTest(StockAPITestCase):
+    """Follow one original bottle through use, empty return and archival."""
+
+    is_staff = False
+
+    def test_bottle_keeps_identity_after_depletion_and_archive(self):
+        """Preserve quantity history, actor identity and the original scannable code."""
+        self.ensurePluginsLoaded()
+        item = StockItem.objects.create(
+            part_id=1, location_id=5, quantity=Decimal('12.5'), delete_on_deplete=True
+        )
+        barcode = item.barcode
+        kwargs = {'pk': item.pk}
+        bottle = reverse('api-stock-item-bottle', kwargs=kwargs)
+        checkout = reverse('api-stock-item-checkout', kwargs=kwargs)
+        checkin = reverse('api-stock-item-checkin', kwargs=kwargs)
+        detail = reverse('api-stock-detail', kwargs=kwargs)
+
+        self.post(checkout, {}, expected_code=204)
+        options = self.client.options(bottle)
+        self.assertEqual(options.status_code, 200)
+        self.assertIn('quantity', options.data['actions']['POST'])
+        self.post(bottle, {'action': 'use', 'quantity': '1'}, expected_code=400)
+        self.post(bottle, {'action': 'open'}, expected_code=204)
+        opened_at = self.get(detail).data['opened_at']
+        self.assertIsNotNone(opened_at)
+        self.post(bottle, {'action': 'open'}, expected_code=400)
+        self.post(bottle, {'action': 'use', 'quantity': '13'}, expected_code=400)
+        self.post(bottle, {'action': 'use', 'quantity': '0.125'}, expected_code=204)
+        self.post(checkin, {}, expected_code=204)
+        partial = self.get(detail).data
+        self.assertEqual(Decimal(partial['quantity']), Decimal('12.375'))
+        self.assertEqual(partial['opened_at'], opened_at)
+        self.assertIsNone(partial['empty_returned_at'])
+        self.assertTrue(partial['in_stock'])
+
+        self.post(checkout, {}, expected_code=204)
+        processor = get_user_model().objects.create_user(
+            username='empty_bottle_processor'
+        )
+        processor.groups.add(self.group)
+        self.client.force_authenticate(user=processor)
+        self.post(bottle, {'action': 'use', 'quantity': '1'}, expected_code=403)
+        self.client.force_authenticate(user=self.user)
+        self.post(bottle, {'action': 'use', 'quantity': '12.375'}, expected_code=204)
+        empty = self.get(detail).data
+        self.assertEqual(Decimal(empty['quantity']), 0)
+        self.assertEqual(empty['loaned_to'], self.user.pk)
+        self.assertIsNone(empty['empty_returned_at'])
+        self.post(bottle, {'action': 'archive'}, expected_code=400)
+        self.post(checkin, {}, expected_code=204)
+        returned = self.get(detail).data
+        self.assertEqual(returned['location'], 5)
+        self.assertIsNone(returned['loaned_to'])
+        self.assertIsNotNone(returned['empty_returned_at'])
+        self.assertFalse(returned['in_stock'])
+
+        self.client.force_authenticate(user=processor)
+        self.post(bottle, {'action': 'archive'}, expected_code=204)
+        self.post(bottle, {'action': 'archive'}, expected_code=400)
+        self.post(
+            reverse('api-stock-add'),
+            {'items': [{'pk': item.pk, 'quantity': '1'}]},
+            expected_code=400,
+        )
+        self.patch(detail, {'quantity': '1'}, expected_code=400)
+        self.delete(detail, expected_code=400)
+        archived = self.get(detail).data
+        self.assertIsNone(archived['location'])
+        self.assertIsNotNone(archived['bottle_archived_at'])
+        self.assertFalse(archived['in_stock'])
+        scan = self.post(
+            reverse('api-barcode-scan'), {'barcode': barcode}, expected_code=200
+        )
+        self.assertEqual(scan.data['stockitem']['pk'], item.pk)
+
+        codes = [
+            StockHistoryCode.BOTTLE_OPENED,
+            StockHistoryCode.BOTTLE_USED,
+            StockHistoryCode.BOTTLE_USED,
+            StockHistoryCode.EMPTY_BOTTLE_RETURNED,
+            StockHistoryCode.BOTTLE_ARCHIVED,
+        ]
+        events = list(stock_events(item, event_type__in=codes))
+        self.assertEqual([event.event_type for event in events], codes)
+        self.assertEqual(
+            [event.actor_id for event in events], [self.user.pk] * 4 + [processor.pk]
+        )
+        self.assertEqual(
+            [event.additional_data['deltas']['removed'] for event in events[1:3]],
+            [0.125, 12.375],
         )
 
 

@@ -40,7 +40,12 @@ export default function BarcodeScanTable({
         render: (record) => {
           if (record.instance) {
             return (
-              <RenderInstance model={record.model} instance={record.instance} />
+              <RenderInstance
+                model={record.model}
+                instance={record.instance}
+                link={!!record.model && user.hasViewPermission(record.model)}
+                navigate={navigate}
+              />
             );
           } else {
             return '-';

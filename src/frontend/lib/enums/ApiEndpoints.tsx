@@ -141,6 +141,7 @@ export enum ApiEndpoints {
 
   // Stock location endpoints
   stock_location_list = 'stock/location/',
+  stock_location_bottle_summary = 'stock/location/:id/bottle-summary/',
   stock_location_type_list = 'stock/location-type/',
   stock_location_tree = 'stock/location/tree/',
 
@@ -156,6 +157,9 @@ export enum ApiEndpoints {
   stock_merge = 'stock/merge/',
   stock_assign = 'stock/assign/',
   stock_status = 'stock/status/',
+  stock_bottle = 'stock/:id/bottle/',
+  stock_checkout = 'stock/:id/checkout/',
+  stock_checkin = 'stock/:id/checkin/',
   stock_convert = 'stock/:id/convert/',
   stock_disassemble = 'stock/:id/disassemble/',
   stock_install = 'stock/:id/install/',

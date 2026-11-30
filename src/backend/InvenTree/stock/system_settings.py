@@ -8,6 +8,14 @@ import stock.validators
 from common.setting.type import InvenTreeSettingsKeyType, SettingFlag
 
 SYSTEM_SETTINGS: dict[str, InvenTreeSettingsKeyType] = {
+    'STOCK_BOTTLE_WORKSPACE': {
+        'name': _('Bottle Stockroom Interface'),
+        'description': _(
+            'Hide stock merging, customer assignment, generic returns, and disassembly in the stockroom interface'
+        ),
+        'default': False,
+        'validator': bool,
+    },
     'STOCK_DELETE_DEPLETED_DEFAULT': {
         'name': _('Delete Depleted Stock'),
         'description': _('Determines default behavior when a stock item is depleted'),

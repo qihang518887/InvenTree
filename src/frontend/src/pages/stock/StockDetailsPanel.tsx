@@ -76,6 +76,7 @@ export function StockDetailsPanel({
   const data = useMemo(() => {
     const d = { ...instance };
     d.available_stock = Math.max(0, (d.quantity ?? 0) - (d.allocated ?? 0));
+    d.opening_status = d.opened_at ? t`Opened` : t`Unopened`;
     return d;
   }, [instance]);
 
@@ -129,6 +130,43 @@ export function StockDetailsPanel({
   ];
 
   const tr: DetailsField[] = [
+    {
+      type: 'text',
+      name: 'opening_status',
+      label: t`Opening Status`,
+      hidden: !!instance?.serial
+    },
+    {
+      type: 'text',
+      name: 'borrower_name',
+      label: t`Current Borrower`,
+      hidden: !instance?.borrower_name
+    },
+    {
+      type: 'date',
+      name: 'opened_at',
+      label: t`Opened On`,
+      hidden: !instance?.opened_at
+    },
+    {
+      type: 'date',
+      name: 'empty_returned_at',
+      label: t`Empty Bottle Returned On`,
+      hidden: !instance?.empty_returned_at
+    },
+    {
+      type: 'date',
+      name: 'bottle_archived_at',
+      label: t`Empty Bottle Archived On`,
+      hidden: !instance?.bottle_archived_at
+    },
+    {
+      type: 'link',
+      name: 'loan_return_location',
+      model: ModelType.stocklocation,
+      label: t`Return Location`,
+      hidden: !instance?.loan_return_location
+    },
     {
       type: 'text',
       name: 'serial',

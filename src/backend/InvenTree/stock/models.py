@@ -619,6 +619,12 @@ class StockItem(
         Raises:
             ValidationError: If the stock item cannot be deleted
         """
+        if self.opened_at:
+            raise ValidationError(_('Opened bottle records must be retained'))
+
+        if self.loaned_to_id:
+            raise ValidationError(_('Return checked-out stock before deleting it'))
+
         if (
             not ignore_serial_check
             and not get_global_setting('STOCK_ALLOW_DELETE_SERIALIZED', cache=False)
@@ -695,6 +701,8 @@ class StockItem(
         belongs_to=None,
         customer=None,
         consumed_by=None,
+        loaned_to=None,
+        empty_returned_at=None,
         is_building=False,
         status__in=StockStatusGroups.AVAILABLE_CODES,
     ) & (Q(location=None) | Q(location__exclude_from_stock=False))
@@ -1343,6 +1351,22 @@ class StockItem(
         help_text=_('Where is this stock item located?'),
     )
 
+    loan_return_location = models.ForeignKey(
+        StockLocation,
+        on_delete=models.PROTECT,
+        null=True,
+        editable=False,
+        related_name='+'
+    )
+
+    loaned_to = models.ForeignKey(
+        User, on_delete=models.PROTECT, null=True, editable=False, related_name='+'
+    )
+
+    opened_at = models.DateTimeField(null=True, editable=False)
+    empty_returned_at = models.DateTimeField(null=True, editable=False)
+    bottle_archived_at = models.DateTimeField(null=True, editable=False)
+
     packaging = models.CharField(
         max_length=50,
         blank=True,
@@ -1979,8 +2003,9 @@ class StockItem(
         - It has been assigned to a BuildOrder
         - It has active allocations against a SalesOrder or TransferOrder
         - It is referenced by a ReturnOrder line item
+        - It is checked out or is an opened bottle
         """
-        if self.installed_item_count() > 0:
+        if self.opened_at or self.loaned_to_id or self.installed_item_count() > 0:
             return False
 
         if self.sales_order is not None:
@@ -2434,6 +2459,9 @@ class StockItem(
             check_quantity: If True, check the quantity of the StockItem. Defaults to True.
             check_in_production: If True, check if the item is in production. Defaults to True.
         """
+        if self.loaned_to_id or self.empty_returned_at:
+            return False
+
         if check_status and self.status not in StockStatusGroups.AVAILABLE_CODES:
             return False
 
@@ -2787,6 +2815,11 @@ class StockItem(
 
         try:
             # Generic checks (do not rely on the 'other' part)
+            if self.opened_at or self.loaned_to_id:
+                raise ValidationError(
+                    _('Opened bottles or checked-out stock cannot be merged')
+                )
+
             if self.sales_order:
                 raise ValidationError(
                     _('Stock item has been assigned to a sales order')
@@ -3064,6 +3097,11 @@ class StockItem(
         if self.serialized:
             return None
 
+        if self.opened_at or self.loaned_to_id:
+            raise ValidationError(
+                _('Opened bottles or checked-out stock cannot be split')
+            )
+
         # Run initial checks to test if the stock item can actually be "split"
         allow_production = kwargs.get('allow_production', False)
         record_tracking = kwargs.pop('record_tracking', True)
@@ -3255,6 +3293,11 @@ class StockItem(
             status: If provided, override the status (default = existing status)
             packaging: If provided, override the packaging (default = existing packaging)
         """
+        if self.loaned_to_id or self.empty_returned_at:
+            raise ValidationError(
+                _('Checked-out stock and returned empty bottles cannot be moved')
+            )
+
         current_location = self.location
 
         # Lock the database row, so concurrent adjustments are serialized

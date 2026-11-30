@@ -693,6 +693,21 @@ class GlobalSettingsApiTest(InvenTreeAPITestCase):
         # Number of results should match the number of settings
         self.assertEqual(len(response.data), n_public_settings)
 
+    def test_bottle_stockroom_interface_setting(self):
+        """The stockroom interface is opt-in and only staff can change it."""
+        key = 'STOCK_BOTTLE_WORKSPACE'
+        url = reverse('api-global-setting-detail', kwargs={'key': key})
+        self.assertIs(self.get(url).data['value'], False)
+        self.assertIs(self.patch(url, {'value': True}).data['value'], True)
+
+        viewer = get_user_model().objects.create_user(username='stockroom-viewer')
+        self.client.force_authenticate(user=viewer)
+        self.assertIs(self.get(url).data['value'], True)
+        self.patch(url, {'value': False}, expected_code=403)
+
+        self.client.force_authenticate(user=self.user)
+        self.assertIs(self.patch(url, {'value': False}).data['value'], False)
+
     def test_currency_settings(self):
         """Run tests for currency specific settings."""
         url = reverse('api-global-setting-detail', kwargs={'key': 'CURRENCY_CODES'})

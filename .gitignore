@@ -51,6 +51,9 @@ inventree_media
 inventree_static
 static_i18n
 
+# Local project materials
+/资料/
+
 # Local config files
 config.yaml
 plugins.txt

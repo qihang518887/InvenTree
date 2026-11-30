@@ -265,6 +265,7 @@ export default function SystemSettings() {
                 'SERIAL_NUMBER_GLOBALLY_UNIQUE',
                 'STOCK_ALLOW_EDIT_SERIAL',
                 'STOCK_ALLOW_DELETE_SERIALIZED',
+                'STOCK_BOTTLE_WORKSPACE',
                 'STOCK_DELETE_DEPLETED_DEFAULT',
                 'STOCK_BATCH_CODE_TEMPLATE',
                 'STOCK_OWNERSHIP_CONTROL',

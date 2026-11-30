@@ -151,3 +151,9 @@ class StockHistoryCode(StatusCode):
     # Customer actions
     SENT_TO_CUSTOMER = 100, _('Sent to customer')
     RETURNED_FROM_CUSTOMER = 105, _('Returned from customer')
+
+    # Bottle lifecycle
+    BOTTLE_OPENED = 110, _('Bottle opened')
+    BOTTLE_USED = 111, _('Bottle usage recorded')
+    EMPTY_BOTTLE_RETURNED = 112, _('Empty bottle returned')
+    BOTTLE_ARCHIVED = 113, _('Empty bottle archived')

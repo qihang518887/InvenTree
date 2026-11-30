@@ -54,6 +54,7 @@ import StockLocationParametricTable from '../../tables/stock/StockLocationParame
 import { StockLocationTable } from '../../tables/stock/StockLocationTable';
 import TransferOrderParametricTable from '../../tables/stock/TransferOrderParametricTable';
 import { TransferOrderTable } from '../../tables/stock/TransferOrderTable';
+import { BottleStockSummary } from './BottleStockSummary';
 import { StockLocationDetailsPanel } from './StockLocationDetailsPanel';
 
 function TransferOrderCalendar() {
@@ -112,6 +113,13 @@ export default function Stock() {
 
   const locationPanels: PanelType[] = useMemo(() => {
     return [
+      {
+        name: 'bottle-summary',
+        label: t`Bottle Summary`,
+        icon: <IconListDetails />,
+        hidden: !location.pk || !user.hasViewPermission(ModelType.stockitem),
+        content: <BottleStockSummary key={location.pk} locationId={location.pk} />
+      },
       {
         name: 'details',
         label: t`Location Details`,

@@ -18,6 +18,7 @@ import {
   useTransferStockItem
 } from '../forms/StockForms';
 import { InvenTreeIcon } from '../functions/icons';
+import { useGlobalSettingsState } from '../states/SettingsStates';
 import { useUserState } from '../states/UserState';
 
 interface StockAdjustActionProps {
@@ -52,6 +53,12 @@ export function useStockAdjustActions(
   props: StockAdjustActionProps
 ): StockAdjustActionReturnProps {
   const user = useUserState();
+  const bottleWorkspace = useGlobalSettingsState((state) =>
+    state.isSet('STOCK_BOTTLE_WORKSPACE')
+  );
+  const canMerge = !bottleWorkspace && props.merge !== false;
+  const canAssign = !bottleWorkspace && props.assign !== false;
+  const canReturn = !bottleWorkspace && props.return === true;
 
   // The available modals for stock adjustment actions
   const addStock = useAddStockItem(props.formProps);
@@ -74,20 +81,20 @@ export function useStockAdjustActions(
     }
 
     props.add != false && modals.push(addStock);
-    props.assign != false && modals.push(assignStock);
+    canAssign && modals.push(assignStock);
     props.count != false && modals.push(countStock);
     props.changeStatus != false && modals.push(changeStatus);
     props.changeBatch != false && modals.push(changeBatch);
-    props.merge != false && modals.push(mergeStock);
+    canMerge && modals.push(mergeStock);
     props.remove != false && modals.push(removeStock);
     props.transfer != false && modals.push(transferStock);
-    props.return === true && modals.push(returnStock);
+    canReturn && modals.push(returnStock);
     props.delete != false &&
       user.hasDeleteRole(UserRoles.stock) &&
       modals.push(deleteStock);
 
     return modals;
-  }, [props, user]);
+  }, [props, user, canAssign, canMerge, canReturn]);
 
   // Construct a list of actions available in the stock adjustment dropdown menu
   const menuActions: ActionDropdownItem[] = useMemo(() => {
@@ -137,7 +144,7 @@ export function useStockAdjustActions(
         }
       });
 
-    props.merge != false &&
+    canMerge &&
       menuActions.push({
         name: t`Merge Stock`,
         icon: <InvenTreeIcon icon='merge' />,
@@ -167,7 +174,7 @@ export function useStockAdjustActions(
         }
       });
 
-    props.assign != false &&
+    canAssign &&
       menuActions.push({
         name: t`Assign Stock`,
         icon: <InvenTreeIcon icon='customer' />,
@@ -177,7 +184,7 @@ export function useStockAdjustActions(
         }
       });
 
-    props.return === true &&
+    canReturn &&
       menuActions.push({
         name: t`Return Stock`,
         icon: <InvenTreeIcon icon='return' iconProps={{ color: 'blue' }} />,
@@ -199,7 +206,7 @@ export function useStockAdjustActions(
       });
 
     return menuActions;
-  }, [props, user]);
+  }, [props, user, canAssign, canMerge, canReturn]);
 
   // Determine if there are any items selected
   const hasItems: boolean = useMemo(() => {

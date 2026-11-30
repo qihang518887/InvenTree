@@ -5,8 +5,9 @@ from datetime import timedelta
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
-from django.db.models import F, Model, Q
+from django.db.models import Count, F, Model, Q, Sum
 from django.urls import include, path
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 import django_filters.rest_framework.filters as rest_filters
@@ -16,7 +17,7 @@ from drf_spectacular.utils import extend_schema, extend_schema_field
 from rest_framework import status
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.generics import GenericAPIView
-from rest_framework.permissions import SAFE_METHODS
+from rest_framework.permissions import SAFE_METHODS, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.serializers import ValidationError
 
@@ -54,7 +55,7 @@ from InvenTree.mixins import (
     RetrieveUpdateDestroyAPI,
     SerializerContextMixin,
 )
-from InvenTree.serializers import apply_duplicate_copy_options
+from InvenTree.serializers import EmptySerializer, apply_duplicate_copy_options
 from part.models import BomItem, Part, PartCategory
 from stock.generators import generate_batch_code, generate_serial_number
 from stock.models import (
@@ -134,6 +135,130 @@ class StockItemContextMixin(ActionLockMixin):
             pass
 
         return context
+
+
+class StockItemWorkflowAction(StockItemContextMixin, GenericAPIView):
+    """Use stock change permissions for locked bottle actions."""
+
+    queryset = StockItem.objects.all()
+    permission_classes = [
+        IsAuthenticated,
+        InvenTree.permissions.RolePermission,
+        InvenTree.permissions.InvenTreeTokenMatchesOASRequirements,
+    ]
+
+
+class StockItemLoan(StockItemWorkflowAction):
+    """Check out or return an entire stock item without adjusting its quantity."""
+
+    serializer_class = EmptySerializer
+
+    @extend_schema(request=None, responses={204: None})
+    def post(self, request, pk, returning=False):
+        """Set or clear the active loan and record the movement in stock history."""
+        item = self.get_object()
+        code = StockHistoryCode.STOCK_MOVE
+
+        if returning:
+            if not item.loaned_to_id:
+                raise ValidationError(_('Stock item is not checked out'))
+            if item.loaned_to_id != request.user.pk:
+                raise PermissionDenied(
+                    _('Only the borrower can return this stock item')
+                )
+
+            item.location_id = item.loan_return_location_id
+            item.loaned_to = None
+            item.loan_return_location = None
+            notes = _('Stock item returned by borrower')
+            if item.opened_at and item.quantity == 0:
+                item.empty_returned_at = timezone.now()
+                code = StockHistoryCode.EMPTY_BOTTLE_RETURNED
+                notes = _('Empty bottle handed back by borrower')
+        else:
+            if not item.check_ownership(request.user):
+                raise PermissionDenied()
+            if item.loaned_to_id or not item.location_id or not item.in_stock:
+                raise ValidationError(_('Stock item is not available to check out'))
+            if item.allocation_count():
+                raise ValidationError(_('Allocated stock cannot be checked out'))
+
+            item.loan_return_location_id = item.location_id
+            item.loaned_to = request.user
+            item.location = None
+            notes = _('Stock item checked out')
+
+        with item.tracking_event(
+            code,
+            request.user,
+            deltas={'location': item.location},
+            notes=str(notes),
+        ):
+            item.save(add_note=False)
+
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class StockItemBottle(StockItemWorkflowAction):
+    """Open a borrowed bottle, record usage, or archive a returned empty bottle."""
+
+    serializer_class = StockSerializers.StockBottleActionSerializer
+
+    @extend_schema(responses={204: None})
+    def post(self, request, pk):
+        """Apply the bottle action without replacing the original inventory record."""
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        action = serializer.validated_data['action']
+        item = self.get_object()
+        user = request.user
+
+        if action == 'archive':
+            if not item.check_ownership(user):
+                raise PermissionDenied()
+            if (
+                not item.empty_returned_at
+                or item.bottle_archived_at
+                or item.quantity != 0
+            ):
+                raise ValidationError(
+                    _('Only a returned, unarchived empty bottle can be archived')
+                )
+
+            with item.tracking_event(
+                StockHistoryCode.BOTTLE_ARCHIVED, user, deltas={'location': None}
+            ):
+                item.bottle_archived_at = timezone.now()
+                item.location = None
+                item.save()
+        else:
+            if item.loaned_to_id != user.pk:
+                raise PermissionDenied(
+                    _('Only the borrower can open a bottle or record usage')
+                )
+            if item.serialized or item.quantity <= 0:
+                raise ValidationError(_('This bottle has no usable quantity'))
+
+            if action == 'open':
+                if item.opened_at:
+                    raise ValidationError(_('This bottle is already open'))
+
+                with item.tracking_event(StockHistoryCode.BOTTLE_OPENED, user):
+                    item.opened_at = timezone.now()
+                    item.delete_on_deplete = False
+                    item.save()
+            else:
+                quantity = serializer.validated_data['quantity']
+                if not item.opened_at:
+                    raise ValidationError(_('Open the bottle before recording usage'))
+                if quantity > item.quantity:
+                    raise ValidationError({
+                        'quantity': _('Usage cannot exceed the remaining quantity')
+                    })
+
+                item.take_stock(quantity, user, code=StockHistoryCode.BOTTLE_USED)
+
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 @extend_schema(responses={201: StockSerializers.StockItemSerializer(many=True)})
@@ -477,6 +602,41 @@ class StockLocationList(
     ordering_fields = ['name', 'pathstring', 'items', 'level', 'tree_id', 'lft']
 
     ordering = ['tree_id', 'lft', 'name']
+
+
+def bottle_location_scope(location):
+    """Match nonserialized bottles present in, or due back to, a location subtree."""
+    locations = location.get_descendants(include_self=True).values('pk')
+    present = Q(location__in=locations) & StockItem.IN_STOCK_FILTER
+    on_loan = Q(loan_return_location__in=locations, loaned_to__isnull=False)
+    return (present | on_loan) & (Q(serial__isnull=True) | Q(serial=''))
+
+
+class StockLocationBottleSummary(GenericAPIView):
+    """Summarize bottle counts and exact quantities for a cabinet or shelf."""
+
+    queryset = StockLocation.objects.all()
+    serializer_class = StockSerializers.StockBottleSummarySerializer
+    role_required = 'stock.view'
+
+    @extend_schema(responses=StockSerializers.StockBottleSummarySerializer(many=True))
+    def get(self, request, *args, **kwargs):
+        """Group by exact part, opening state, and whether the bottle is on loan."""
+        rows = (
+            StockItem.objects.filter(bottle_location_scope(self.get_object()))
+            .values(
+                'part',
+                name=F('part__name'),
+                revision=F('part__revision'),
+                ipn=F('part__IPN'),
+                units=F('part__units'),
+                opened=Q(opened_at__isnull=False),
+                on_loan=Q(loaned_to__isnull=False),
+            )
+            .annotate(bottles=Count('pk'), quantity=Sum('quantity'))
+            .order_by('on_loan', 'name', 'part', 'opened')
+        )
+        return Response(self.get_serializer(rows, many=True).data)
 
 
 class StockLocationDetail(
@@ -1067,6 +1227,20 @@ class StockFilter(FilterSet):
         help_text=_("Filter by numeric Location ID or the literal 'null'"),
     )
 
+    bottle_location = rest_filters.ModelChoiceFilter(
+        queryset=StockLocation.objects.all(), method='filter_bottle_location'
+    )
+    bottle_opened = rest_filters.BooleanFilter(
+        field_name='opened_at', lookup_expr='isnull', exclude=True
+    )
+    bottle_on_loan = rest_filters.BooleanFilter(
+        field_name='loaned_to', lookup_expr='isnull', exclude=True
+    )
+
+    def filter_bottle_location(self, queryset, name, location):
+        """Use the same inventory scope as the bottle summary for drill-down."""
+        return queryset.filter(bottle_location_scope(location))
+
     def filter_cascade(self, queryset, name, value):
         """Dummy filter method for 'cascade'.
 
@@ -1129,6 +1303,8 @@ class StockOutputOptions(OutputConfiguration):
         InvenTreeOutputOption('location_detail'),
         InvenTreeOutputOption('tests'),
         InvenTreeOutputOption('consumed_by_detail'),
+        InvenTreeOutputOption('borrower_name'),
+        InvenTreeOutputOption('loan_return_location_detail'),
     ]
 
 
@@ -1601,6 +1777,11 @@ stock_api_urls = [
                 '<int:pk>/',
                 include([
                     meta_path(StockLocation),
+                    path(
+                        'bottle-summary/',
+                        StockLocationBottleSummary.as_view(),
+                        name='api-location-bottle-summary',
+                    ),
                     path('', StockLocationDetail.as_view(), name='api-location-detail'),
                 ]),
             ),
@@ -1658,6 +1839,14 @@ stock_api_urls = [
     path(
         '<int:pk>/',
         include([
+            path('bottle/', StockItemBottle.as_view(), name='api-stock-item-bottle'),
+            path('checkout/', StockItemLoan.as_view(), name='api-stock-item-checkout'),
+            path(
+                'checkin/',
+                StockItemLoan.as_view(),
+                {'returning': True},
+                name='api-stock-item-checkin',
+            ),
             path('convert/', StockItemConvert.as_view(), name='api-stock-item-convert'),
             path(
                 'disassemble/',

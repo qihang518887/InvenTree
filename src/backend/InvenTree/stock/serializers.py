@@ -353,6 +353,13 @@ class StockItemSerializer(
             'serial',
             'batch',
             'location',
+            'loan_return_location',
+            'loan_return_location_detail',
+            'loaned_to',
+            'borrower_name',
+            'opened_at',
+            'empty_returned_at',
+            'bottle_archived_at',
             'belongs_to',
             'build',
             'consumed_by',
@@ -437,6 +444,35 @@ class StockItemSerializer(
         label=_('Parent Item'),
         help_text=_('Parent stock item'),
     )
+
+    loan_return_location_detail = OptionalField(
+        serializer_class=LocationBriefSerializer,
+        serializer_kwargs={'source': 'loan_return_location', 'read_only': True},
+        prefetch_fields=['loan_return_location'],
+    )
+
+    borrower_name = OptionalField(
+        serializer_class=serializers.CharField,
+        serializer_kwargs={
+            'source': 'loaned_to.username',
+            'read_only': True,
+            'allow_null': True,
+        },
+        prefetch_fields=['loaned_to'],
+    )
+
+    def validate_location(self, location):
+        """Protect the location of checked-out stock and returned empty bottles."""
+        if (
+            isinstance(self.instance, StockItem)
+            and (self.instance.loaned_to_id or self.instance.empty_returned_at)
+            and location != self.instance.location
+        ):
+            raise ValidationError(
+                _('Checked-out stock and returned empty bottles cannot be moved')
+            )
+
+        return location
 
     location_path = OptionalField(
         serializer_class=TreePathSerializer,
@@ -538,6 +574,10 @@ class StockItemSerializer(
 
             for field, message in self.UPDATE_PROTECTED_FIELDS.items():
                 if field in data and data[field] != getattr(self.instance, field):
+                    if field == 'quantity' and (
+                        self.instance.loaned_to_id or self.instance.opened_at
+                    ):
+                        message = _('Use the bottle workflow to record usage')
                     errors[field] = message
 
             if errors:
@@ -2129,7 +2169,53 @@ class StockAdjustmentSerializer(serializers.Serializer):
         return data
 
 
-class StockCountSerializer(StockAdjustmentSerializer):
+class StockBottleSummarySerializer(serializers.Serializer):
+    """One group of bottles at or on loan from a location."""
+
+    part = serializers.IntegerField()
+    name = serializers.CharField()
+    revision = serializers.CharField(allow_blank=True, allow_null=True)
+    ipn = serializers.CharField(allow_blank=True, allow_null=True)
+    units = serializers.CharField(allow_blank=True)
+    opened = serializers.BooleanField()
+    on_loan = serializers.BooleanField()
+    bottles = serializers.IntegerField()
+    quantity = serializers.DecimalField(
+        max_digits=None, decimal_places=5, normalize_output=True
+    )
+
+
+class StockBottleActionSerializer(serializers.Serializer):
+    """Input for opening, using, or archiving one bottle."""
+
+    action = serializers.ChoiceField(choices=['open', 'use', 'archive'])
+    quantity = serializers.DecimalField(
+        max_digits=15, decimal_places=5, min_value=Decimal('0.00001'), required=False
+    )
+
+    def validate(self, data):
+        """Require a consumption quantity only when recording use."""
+        if (data['action'] == 'use') != ('quantity' in data):
+            raise ValidationError({
+                'quantity': _('Provide a quantity only for bottle usage')
+            })
+
+        return data
+
+
+class StockQuantityAdjustmentSerializer(StockAdjustmentSerializer):
+    """Keep general adjustments separate from the bottle workflow."""
+
+    def validate(self, data):
+        """Reject generic adjustments for checked-out or opened bottles."""
+        data = super().validate(data)
+        if any(row['pk'].loaned_to_id or row['pk'].opened_at for row in data['items']):
+            raise ValidationError(_('Use the bottle workflow to record usage'))
+
+        return data
+
+
+class StockCountSerializer(StockQuantityAdjustmentSerializer):
     """Serializer for counting stock items."""
 
     class Meta:
@@ -2187,7 +2273,7 @@ class StockCountSerializer(StockAdjustmentSerializer):
                 stock_item.stocktake(quantity, request.user, notes=notes, **extra)
 
 
-class StockAddSerializer(StockAdjustmentSerializer):
+class StockAddSerializer(StockQuantityAdjustmentSerializer):
     """Serializer for adding stock to stock item(s)."""
 
     def save(self):
@@ -2221,7 +2307,7 @@ class StockAddSerializer(StockAdjustmentSerializer):
                 stock_item.add_stock(quantity, request.user, notes=notes, **extra)
 
 
-class StockRemoveSerializer(StockAdjustmentSerializer):
+class StockRemoveSerializer(StockQuantityAdjustmentSerializer):
     """Serializer for removing stock from stock item(s)."""
 
     def save(self):
