@@ -5,7 +5,7 @@ from datetime import timedelta
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
-from django.db.models import Count, F, Model, Q, Sum
+from django.db.models import Count, F, Model, Q
 from django.urls import include, path
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
@@ -171,11 +171,13 @@ class StockItemLoan(StockItemWorkflowAction):
             item.loaned_to = None
             item.loan_return_location = None
             notes = _('Stock item returned by borrower')
-            if item.opened_at and item.quantity == 0:
+            if item.exhausted_at:
                 item.empty_returned_at = timezone.now()
                 code = StockHistoryCode.EMPTY_BOTTLE_RETURNED
                 notes = _('Empty bottle handed back by borrower')
         else:
+            if not item.serialized:
+                raise ValidationError(_('Only serialized bottles can be checked out'))
             if not item.check_ownership(request.user):
                 raise PermissionDenied()
             if item.loaned_to_id or not item.location_id or not item.in_stock:
@@ -200,7 +202,7 @@ class StockItemLoan(StockItemWorkflowAction):
 
 
 class StockItemBottle(StockItemWorkflowAction):
-    """Open a borrowed bottle, record usage, or archive a returned empty bottle."""
+    """Open or mark a borrowed bottle exhausted, or archive a returned empty."""
 
     serializer_class = StockSerializers.StockBottleActionSerializer
 
@@ -216,11 +218,9 @@ class StockItemBottle(StockItemWorkflowAction):
         if action == 'archive':
             if not item.check_ownership(user):
                 raise PermissionDenied()
-            if (
-                not item.empty_returned_at
-                or item.bottle_archived_at
-                or item.quantity != 0
-            ):
+            if not item.serialized:
+                raise ValidationError(_('Bottle actions require a serialized bottle'))
+            if not item.empty_returned_at or item.bottle_archived_at:
                 raise ValidationError(
                     _('Only a returned, unarchived empty bottle can be archived')
                 )
@@ -233,11 +233,9 @@ class StockItemBottle(StockItemWorkflowAction):
                 item.save()
         else:
             if item.loaned_to_id != user.pk:
-                raise PermissionDenied(
-                    _('Only the borrower can open a bottle or record usage')
-                )
-            if item.serialized or item.quantity <= 0:
-                raise ValidationError(_('This bottle has no usable quantity'))
+                raise PermissionDenied(_('Only the borrower can change bottle state'))
+            if not item.serialized:
+                raise ValidationError(_('Bottle actions require a serialized bottle'))
 
             if action == 'open':
                 if item.opened_at:
@@ -245,18 +243,18 @@ class StockItemBottle(StockItemWorkflowAction):
 
                 with item.tracking_event(StockHistoryCode.BOTTLE_OPENED, user):
                     item.opened_at = timezone.now()
-                    item.delete_on_deplete = False
                     item.save()
-            else:
-                quantity = serializer.validated_data['quantity']
+            elif action == 'exhaust':
                 if not item.opened_at:
-                    raise ValidationError(_('Open the bottle before recording usage'))
-                if quantity > item.quantity:
-                    raise ValidationError({
-                        'quantity': _('Usage cannot exceed the remaining quantity')
-                    })
+                    raise ValidationError(
+                        _('Open the bottle before marking it exhausted')
+                    )
+                if item.exhausted_at:
+                    raise ValidationError(_('This bottle is already exhausted'))
 
-                item.take_stock(quantity, user, code=StockHistoryCode.BOTTLE_USED)
+                with item.tracking_event(StockHistoryCode.BOTTLE_EXHAUSTED, user):
+                    item.exhausted_at = timezone.now()
+                    item.save()
 
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -605,15 +603,15 @@ class StockLocationList(
 
 
 def bottle_location_scope(location):
-    """Match nonserialized bottles present in, or due back to, a location subtree."""
+    """Match serialized bottles present in, or due back to, a location subtree."""
     locations = location.get_descendants(include_self=True).values('pk')
     present = Q(location__in=locations) & StockItem.IN_STOCK_FILTER
     on_loan = Q(loan_return_location__in=locations, loaned_to__isnull=False)
-    return (present | on_loan) & (Q(serial__isnull=True) | Q(serial=''))
+    return (present | on_loan) & Q(quantity=1, serial__isnull=False) & ~Q(serial='')
 
 
 class StockLocationBottleSummary(GenericAPIView):
-    """Summarize bottle counts and exact quantities for a cabinet or shelf."""
+    """Count bottles by state for a cabinet or shelf."""
 
     queryset = StockLocation.objects.all()
     serializer_class = StockSerializers.StockBottleSummarySerializer
@@ -629,12 +627,12 @@ class StockLocationBottleSummary(GenericAPIView):
                 name=F('part__name'),
                 revision=F('part__revision'),
                 ipn=F('part__IPN'),
-                units=F('part__units'),
                 opened=Q(opened_at__isnull=False),
+                exhausted=Q(exhausted_at__isnull=False),
                 on_loan=Q(loaned_to__isnull=False),
             )
-            .annotate(bottles=Count('pk'), quantity=Sum('quantity'))
-            .order_by('on_loan', 'name', 'part', 'opened')
+            .annotate(bottles=Count('pk'))
+            .order_by('on_loan', 'name', 'part', 'opened', 'exhausted')
         )
         return Response(self.get_serializer(rows, many=True).data)
 
@@ -1232,6 +1230,9 @@ class StockFilter(FilterSet):
     )
     bottle_opened = rest_filters.BooleanFilter(
         field_name='opened_at', lookup_expr='isnull', exclude=True
+    )
+    bottle_exhausted = rest_filters.BooleanFilter(
+        field_name='exhausted_at', lookup_expr='isnull', exclude=True
     )
     bottle_on_loan = rest_filters.BooleanFilter(
         field_name='loaned_to', lookup_expr='isnull', exclude=True

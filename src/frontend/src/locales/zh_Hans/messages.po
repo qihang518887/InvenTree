@@ -14999,3 +14999,147 @@ msgstr "阅读文档"
 msgid "Ignore and continue to Desktop view"
 msgstr "忽略并继续到桌面视图"
 
+
+msgid "Opened"
+msgstr "已开封"
+
+msgid "Unopened"
+msgstr "未开封"
+
+msgid "Exhausted"
+msgstr "已用尽"
+
+msgid "Bottle State"
+msgstr "使用状态"
+
+msgid "Bottle Record"
+msgstr "瓶档"
+
+msgid "Bottle Summary"
+msgstr "瓶数汇总"
+
+msgid "Bottle Count"
+msgstr "瓶数"
+
+msgid "Bottles"
+msgstr "试剂瓶"
+
+msgid "View Bottles"
+msgstr "查看瓶档"
+
+msgid "Hide Bottles"
+msgstr "收起瓶档"
+
+msgid "Same Part at This Location"
+msgstr "本位置同规格试剂瓶"
+
+msgid "Return Location"
+msgstr "归还位置"
+
+msgid "Current Location"
+msgstr "当前位置"
+
+msgid "Current Borrower"
+msgstr "当前领用人"
+
+msgid "Opened On"
+msgstr "开封时间"
+
+msgid "Exhausted On"
+msgstr "用尽时间"
+
+msgid "Empty Bottle Returned On"
+msgstr "空瓶交回时间"
+
+msgid "Empty Bottle Archived On"
+msgstr "空瓶归档时间"
+
+msgid "Whole bottle"
+msgstr "整瓶"
+
+msgid "Return Empty Bottle"
+msgstr "交回空瓶"
+
+msgid "Return Loan"
+msgstr "归还"
+
+msgid "Check Out"
+msgstr "领用"
+
+msgid "Return Stock Item"
+msgstr "归还库存"
+
+msgid "Check Out Stock Item"
+msgstr "领用库存"
+
+msgid "Stock item returned"
+msgstr "已归还"
+
+msgid "Stock item checked out"
+msgstr "已领用"
+
+msgid "Return this item to its original location?"
+msgstr "确认归还至原库位？"
+
+msgid "Check out this bottle?"
+msgstr "确认领用这瓶试剂？"
+
+msgid "Open Bottle"
+msgstr "标记已开封"
+
+msgid "Confirm Opening"
+msgstr "确认开封"
+
+msgid "Bottle opened"
+msgstr "已标记开封"
+
+msgid "Record the first opening of this bottle?"
+msgstr "确认记录此瓶的首次开封？"
+
+msgid "Mark Bottle as Exhausted"
+msgstr "标记已用尽"
+
+msgid "Confirm Exhausted"
+msgstr "确认用尽"
+
+msgid "Bottle marked as exhausted"
+msgstr "已标记用尽"
+
+msgid "Mark this bottle as used up? It remains checked out until you return it."
+msgstr "确认此瓶已用尽？交回空瓶前仍记在你名下。"
+
+msgid "Archive Empty Bottle"
+msgstr "归档空瓶"
+
+msgid "Empty bottle archived"
+msgstr "空瓶已归档"
+
+msgid "Confirm processing is complete. The bottle record and barcode will be retained."
+msgstr "确认空瓶已处理完毕？瓶档和瓶码将保留。"
+
+msgid "Could not load the bottle summary"
+msgstr "无法加载瓶数汇总"
+
+msgid "Scope: this location and its sublocations."
+msgstr "范围：本库位及其下级库位。"
+
+msgid "Scope: this part at the bottle's current or return location and its sublocations."
+msgstr "范围：当前或应归还库位及其下级库位的同规格试剂瓶。"
+
+msgid "Find a part"
+msgstr "查找试剂"
+
+msgid "Search by name or part number"
+msgstr "按名称或规格编号搜索"
+
+msgid "Checked Out"
+msgstr "已领用"
+
+msgid "In Location"
+msgstr "在库"
+
+msgid "No matching bottles"
+msgstr "没有符合条件的试剂瓶"
+
+msgid "This item is on loan"
+msgstr "此瓶正在领用中"

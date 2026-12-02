@@ -702,6 +702,7 @@ class StockItem(
         customer=None,
         consumed_by=None,
         loaned_to=None,
+        exhausted_at=None,
         empty_returned_at=None,
         is_building=False,
         status__in=StockStatusGroups.AVAILABLE_CODES,
@@ -1364,6 +1365,7 @@ class StockItem(
     )
 
     opened_at = models.DateTimeField(null=True, editable=False)
+    exhausted_at = models.DateTimeField(null=True, editable=False)
     empty_returned_at = models.DateTimeField(null=True, editable=False)
     bottle_archived_at = models.DateTimeField(null=True, editable=False)
 
@@ -2459,7 +2461,7 @@ class StockItem(
             check_quantity: If True, check the quantity of the StockItem. Defaults to True.
             check_in_production: If True, check if the item is in production. Defaults to True.
         """
-        if self.loaned_to_id or self.empty_returned_at:
+        if self.loaned_to_id or self.exhausted_at or self.empty_returned_at:
             return False
 
         if check_status and self.status not in StockStatusGroups.AVAILABLE_CODES:
@@ -2815,11 +2817,6 @@ class StockItem(
 
         try:
             # Generic checks (do not rely on the 'other' part)
-            if self.opened_at or self.loaned_to_id:
-                raise ValidationError(
-                    _('Opened bottles or checked-out stock cannot be merged')
-                )
-
             if self.sales_order:
                 raise ValidationError(
                     _('Stock item has been assigned to a sales order')
@@ -3096,11 +3093,6 @@ class StockItem(
         # Do not split a serialized part
         if self.serialized:
             return None
-
-        if self.opened_at or self.loaned_to_id:
-            raise ValidationError(
-                _('Opened bottles or checked-out stock cannot be split')
-            )
 
         # Run initial checks to test if the stock item can actually be "split"
         allow_production = kwargs.get('allow_production', False)

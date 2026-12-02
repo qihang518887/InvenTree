@@ -50,6 +50,7 @@ import {
   useStockFields,
   useStockItemSerializeFields
 } from '../../forms/StockForms';
+import { isSerializedBottle } from '../../functions/bottle';
 import { InvenTreeIcon } from '../../functions/icons';
 import {
   useCreateApiFormModal,
@@ -105,6 +106,9 @@ export default function StockDetail() {
       tags: true
     }
   });
+
+  const serialized = isSerializedBottle(stockitem);
+  const isBottle = bottleWorkspace && serialized;
 
   const { instance: part } = useInstance({
     endpoint: ApiEndpoints.part_list,
@@ -197,7 +201,7 @@ export default function StockDetail() {
         name: 'bottle-summary',
         label: t`Same Part at This Location`,
         icon: <IconListDetails />,
-        hidden: !bottleLocation || !!stockitem.serial || !stockitem.part,
+        hidden: !bottleLocation || !isBottle || !stockitem.part,
         content: (
           <BottleStockSummary
             key={bottleLocation}
@@ -314,6 +318,7 @@ export default function StockDetail() {
       }
     ];
   }, [
+    isBottle,
     showSalesAllocations,
     showBuildAllocations,
     showInstalledItems,
@@ -457,8 +462,7 @@ export default function StockDetail() {
   }, [stockitem]);
 
   const isMyLoan = stockitem.loaned_to === user.userId() && !!stockitem.loaned_to;
-  const isEmptyReturn =
-    isMyLoan && !!stockitem.opened_at && Number(stockitem.quantity) === 0;
+  const isEmptyReturn = isMyLoan && !!stockitem.exhausted_at;
   const loanAction = isEmptyReturn
     ? t`Return Empty Bottle`
     : isMyLoan
@@ -474,7 +478,7 @@ export default function StockDetail() {
       <StylishText>
         {isMyLoan
           ? t`Return this item to its original location?`
-          : t`Check out the entire stock item without changing its quantity?`}
+          : t`Check out this bottle?`}
       </StylishText>
     ),
     onFormSuccess: refreshInstance
@@ -495,20 +499,17 @@ export default function StockDetail() {
     ),
     fields: { action: { hidden: true, value: 'open' } }
   });
-  const useBottle = useCreateApiFormModal({
+  const exhaustBottle = useCreateApiFormModal({
     ...bottleFormProps,
-    title: t`Record Bottle Usage`,
-    submitText: t`Record Usage`,
-    successMessage: t`Bottle usage recorded`,
-    fields: {
-      action: { hidden: true, value: 'use' },
-      quantity: {
-        field_type: 'decimal',
-        label: t`Amount Used`,
-        description: `${t`Remaining Quantity`}: ${formatDecimal(stockitem.quantity)} ${part?.units ?? ''}`,
-        required: true
-      }
-    }
+    title: t`Mark Bottle as Exhausted`,
+    submitText: t`Confirm Exhausted`,
+    successMessage: t`Bottle marked as exhausted`,
+    preFormContent: (
+      <StylishText>
+        {t`Mark this bottle as used up? It remains checked out until you return it.`}
+      </StylishText>
+    ),
+    fields: { action: { hidden: true, value: 'exhaust' } }
   });
   const archiveBottle = useCreateApiFormModal({
     ...bottleFormProps,
@@ -525,15 +526,15 @@ export default function StockDetail() {
 
   const bottleWorkflow = !!(stockitem.loaned_to || stockitem.opened_at);
   const canRecordBottle =
+    isBottle &&
     user.hasChangeRole(UserRoles.stock) &&
     isMyLoan &&
-    !stockitem.serial &&
-    stockitem.quantity > 0;
+    !stockitem.exhausted_at;
   const stockAdjustActions = useStockAdjustActions({
     formProps: stockOperationProps,
     delete: false,
     changeBatch: false,
-    count: !bottleWorkflow,
+    count: !isBottle && !bottleWorkflow,
     transfer: !stockitem.loaned_to && !stockitem.empty_returned_at,
     add: !bottleWorkflow && !stockitem.serial,
     remove: !bottleWorkflow && !stockitem.serial,
@@ -617,11 +618,12 @@ export default function StockDetail() {
           name: t`Scan into location`,
           icon: <InvenTreeIcon icon='location' />,
           tooltip: t`Scan this item into a location`,
+          hidden: !!stockitem.loaned_to || !!stockitem.empty_returned_at,
           onClick: scanIntoLocation.open
         }
       ]
     }),
-    [scanIntoLocation.open]
+    [scanIntoLocation.open, stockitem.loaned_to, stockitem.empty_returned_at]
   );
 
   const featureActions = useModelFeatureActions({
@@ -631,13 +633,6 @@ export default function StockDetail() {
   });
 
   const stockActions = useMemo(() => {
-    const serial = stockitem.serial;
-    const serialized =
-      serial != null &&
-      serial != undefined &&
-      serial != '' &&
-      stockitem.quantity == 1;
-
     // Allow variant conversion if the part is a variant, or if the part is a template
     const canConvert = part?.variant_of || part?.is_template;
 
@@ -654,9 +649,12 @@ export default function StockDetail() {
             name: loanAction,
             icon: <InvenTreeIcon icon='transfer' />,
             hidden:
+              !bottleWorkspace ||
               !user.hasChangeRole(UserRoles.stock) ||
               (!isMyLoan &&
-                (!!stockitem.loaned_to ||
+                (!isBottle ||
+                  !!stockitem.loaned_to ||
+                  !!stockitem.exhausted_at ||
                   !stockitem.location ||
                   !stockitem.in_stock ||
                   stockitem.allocated > 0)),
@@ -668,15 +666,17 @@ export default function StockDetail() {
             onClick: openBottle.open
           },
           {
-            name: t`Record Usage`,
+            name: t`Mark Bottle as Exhausted`,
             hidden: !canRecordBottle || !stockitem.opened_at,
-            onClick: useBottle.open
+            onClick: exhaustBottle.open
           },
           {
             name: t`Archive Empty Bottle`,
             hidden:
               !user.hasChangeRole(UserRoles.stock) ||
-              !stockitem.empty_returned_at || !!stockitem.bottle_archived_at,
+              !bottleWorkspace ||
+              !stockitem.empty_returned_at ||
+              !!stockitem.bottle_archived_at,
             onClick: archiveBottle.open
           },
           {
@@ -759,7 +759,9 @@ export default function StockDetail() {
     purchasingVisible,
     stockLoan.open,
     openBottle.open,
-    useBottle.open,
+    exhaustBottle.open,
+    isBottle,
+    serialized,
     archiveBottle.open,
     stockAdjustActions.menuActions
   ]);
@@ -767,6 +769,7 @@ export default function StockDetail() {
   const stockBadges: ReactNode[] = useMemo(() => {
     const quantity: number = stockitem?.quantity ?? 0;
     const allocated: number = stockitem?.allocated ?? 0;
+    const showQuantity = !stockitem.serial && !(bottleWorkspace && bottleWorkflow);
 
     let available = quantity - allocated;
     available = Math.max(0, available);
@@ -808,7 +811,7 @@ export default function StockDetail() {
             color='blue'
             label={`${t`Quantity`}: ${formatDecimal(stockitem.quantity)}`}
             tooltip={t`Total quantity of this stock item`}
-            visible={!stockitem.serial}
+            visible={showQuantity}
             key='quantity'
           />,
           <DetailsBadge
@@ -817,7 +820,7 @@ export default function StockDetail() {
             tooltip={t`Quantity which is not allocated to orders`}
             visible={
               stockitem.in_stock &&
-              !stockitem.serial &&
+              showQuantity &&
               available != stockitem.quantity
             }
             key='available'
@@ -881,7 +884,7 @@ export default function StockDetail() {
             key='unavailable'
           />
         ];
-  }, [stockitem, instanceQuery, enableExpiry]);
+  }, [stockitem, instanceQuery, enableExpiry, bottleWorkflow, bottleWorkspace]);
 
   return (
     <>
@@ -940,7 +943,7 @@ export default function StockDetail() {
       </InstanceDetail>
       {stockLoan.modal}
       {openBottle.modal}
-      {useBottle.modal}
+      {exhaustBottle.modal}
       {archiveBottle.modal}
       {editStockItem.modal}
       {deleteStockItem.modal}

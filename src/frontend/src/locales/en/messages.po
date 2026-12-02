@@ -14993,3 +14993,147 @@ msgstr "Read the docs"
 #: src/views/MobileAppView.tsx:42
 msgid "Ignore and continue to Desktop view"
 msgstr "Ignore and continue to Desktop view"
+
+msgid "Opened"
+msgstr "Opened"
+
+msgid "Unopened"
+msgstr "Unopened"
+
+msgid "Exhausted"
+msgstr "Exhausted"
+
+msgid "Bottle State"
+msgstr "Bottle State"
+
+msgid "Bottle Record"
+msgstr "Bottle Record"
+
+msgid "Bottle Summary"
+msgstr "Bottle Summary"
+
+msgid "Bottle Count"
+msgstr "Bottle Count"
+
+msgid "Bottles"
+msgstr "Bottles"
+
+msgid "View Bottles"
+msgstr "View Bottles"
+
+msgid "Hide Bottles"
+msgstr "Hide Bottles"
+
+msgid "Same Part at This Location"
+msgstr "Same Part at This Location"
+
+msgid "Return Location"
+msgstr "Return Location"
+
+msgid "Current Location"
+msgstr "Current Location"
+
+msgid "Current Borrower"
+msgstr "Current Borrower"
+
+msgid "Opened On"
+msgstr "Opened On"
+
+msgid "Exhausted On"
+msgstr "Exhausted On"
+
+msgid "Empty Bottle Returned On"
+msgstr "Empty Bottle Returned On"
+
+msgid "Empty Bottle Archived On"
+msgstr "Empty Bottle Archived On"
+
+msgid "Whole bottle"
+msgstr "Whole bottle"
+
+msgid "Return Empty Bottle"
+msgstr "Return Empty Bottle"
+
+msgid "Return Loan"
+msgstr "Return Loan"
+
+msgid "Check Out"
+msgstr "Check Out"
+
+msgid "Return Stock Item"
+msgstr "Return Stock Item"
+
+msgid "Check Out Stock Item"
+msgstr "Check Out Stock Item"
+
+msgid "Stock item returned"
+msgstr "Stock item returned"
+
+msgid "Stock item checked out"
+msgstr "Stock item checked out"
+
+msgid "Return this item to its original location?"
+msgstr "Return this item to its original location?"
+
+msgid "Check out this bottle?"
+msgstr "Check out this bottle?"
+
+msgid "Open Bottle"
+msgstr "Open Bottle"
+
+msgid "Confirm Opening"
+msgstr "Confirm Opening"
+
+msgid "Bottle opened"
+msgstr "Bottle opened"
+
+msgid "Record the first opening of this bottle?"
+msgstr "Record the first opening of this bottle?"
+
+msgid "Mark Bottle as Exhausted"
+msgstr "Mark Bottle as Exhausted"
+
+msgid "Confirm Exhausted"
+msgstr "Confirm Exhausted"
+
+msgid "Bottle marked as exhausted"
+msgstr "Bottle marked as exhausted"
+
+msgid "Mark this bottle as used up? It remains checked out until you return it."
+msgstr "Mark this bottle as used up? It remains checked out until you return it."
+
+msgid "Archive Empty Bottle"
+msgstr "Archive Empty Bottle"
+
+msgid "Empty bottle archived"
+msgstr "Empty bottle archived"
+
+msgid "Confirm processing is complete. The bottle record and barcode will be retained."
+msgstr "Confirm processing is complete. The bottle record and barcode will be retained."
+
+msgid "Could not load the bottle summary"
+msgstr "Could not load the bottle summary"
+
+msgid "Scope: this location and its sublocations."
+msgstr "Scope: this location and its sublocations."
+
+msgid "Scope: this part at the bottle's current or return location and its sublocations."
+msgstr "Scope: this part at the bottle's current or return location and its sublocations."
+
+msgid "Find a part"
+msgstr "Find a part"
+
+msgid "Search by name or part number"
+msgstr "Search by name or part number"
+
+msgid "Checked Out"
+msgstr "Checked Out"
+
+msgid "In Location"
+msgstr "In Location"
+
+msgid "No matching bottles"
+msgstr "No matching bottles"
+
+msgid "This item is on loan"
+msgstr "This item is on loan"

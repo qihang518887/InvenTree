@@ -86,6 +86,8 @@ export default function Stock() {
   const settings = useUserSettingsState();
   const globalSettings = useGlobalSettingsState();
 
+  const bottleWorkspace = globalSettings.isSet('STOCK_BOTTLE_WORKSPACE');
+
   const [treeOpen, setTreeOpen] = useState(false);
 
   const {
@@ -117,7 +119,10 @@ export default function Stock() {
         name: 'bottle-summary',
         label: t`Bottle Summary`,
         icon: <IconListDetails />,
-        hidden: !location.pk || !user.hasViewPermission(ModelType.stockitem),
+        hidden:
+          !bottleWorkspace ||
+          !location.pk ||
+          !user.hasViewPermission(ModelType.stockitem),
         content: <BottleStockSummary key={location.pk} locationId={location.pk} />
       },
       {
@@ -211,7 +216,7 @@ export default function Stock() {
         )
       }
     ];
-  }, [sublocationView, transferOrderView, location, id]);
+  }, [sublocationView, transferOrderView, location, id, bottleWorkspace, user]);
 
   const editLocation = useEditApiFormModal({
     url: ApiEndpoints.stock_location_list,

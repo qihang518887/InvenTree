@@ -1,7 +1,6 @@
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import { ModelType } from '@lib/enums/ModelType';
 import { apiUrl } from '@lib/functions/Api';
-import { formatDecimal } from '@lib/functions/Formatting';
 import { getDetailUrl } from '@lib/functions/Navigation';
 import useTable from '@lib/hooks/UseTable';
 import type { TableColumn } from '@lib/types/Tables';
@@ -22,17 +21,17 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { InvenTreeTable } from '../../components/tables/InvenTreeTable';
 import { useApi } from '../../contexts/ApiContext';
+import { bottleStateLabel } from '../../functions/bottle';
 
 type BottleGroup = {
   part: number;
   name: string;
   revision: string | null;
   ipn: string | null;
-  units: string;
   opened: boolean;
   on_loan: boolean;
   bottles: number;
-  quantity: string;
+  exhausted: boolean;
 };
 
 function partLabel(group: BottleGroup) {
@@ -40,7 +39,7 @@ function partLabel(group: BottleGroup) {
 }
 
 function groupKey(group: BottleGroup) {
-  return `${group.part}-${group.opened}-${group.on_loan}`;
+  return `${group.part}-${group.opened}-${group.exhausted}-${group.on_loan}`;
 }
 
 function BottleGroupItems({
@@ -60,10 +59,8 @@ function BottleGroupItems({
         )
       },
       {
-        accessor: 'quantity',
-        title: t`Remaining Quantity`,
-        render: ({ quantity }) =>
-          `${formatDecimal(quantity)} ${group.units}`.trim()
+        accessor: 'serial',
+        title: t`Serial Number`
       },
       {
         accessor: group.on_loan ? 'loan_return_location' : 'location',
@@ -103,6 +100,7 @@ function BottleGroupItems({
           include_variants: false,
           bottle_location: locationId,
           bottle_opened: group.opened,
+          bottle_exhausted: group.exhausted,
           bottle_on_loan: group.on_loan,
           location_detail: !group.on_loan,
           loan_return_location_detail: group.on_loan,
@@ -169,9 +167,8 @@ export function BottleStockSummary({
                   <Table.Thead>
                     <Table.Tr>
                       <Table.Th>{t`Part`}</Table.Th>
-                      <Table.Th>{t`Opening Status`}</Table.Th>
+                      <Table.Th>{t`Bottle State`}</Table.Th>
                       <Table.Th>{t`Bottle Count`}</Table.Th>
-                      <Table.Th>{t`Remaining Quantity`}</Table.Th>
                       <Table.Th>{t`Bottles`}</Table.Th>
                     </Table.Tr>
                   </Table.Thead>
@@ -182,11 +179,10 @@ export function BottleStockSummary({
                       return (
                         <Table.Tr key={key}>
                           <Table.Td>{partLabel(group)}</Table.Td>
-                          <Table.Td>{group.opened ? t`Opened` : t`Unopened`}</Table.Td>
-                          <Table.Td>{group.bottles}</Table.Td>
                           <Table.Td>
-                            {[group.quantity, group.units].filter(Boolean).join(' ')}
+                            {bottleStateLabel(group.opened, group.exhausted)}
                           </Table.Td>
+                          <Table.Td>{group.bottles}</Table.Td>
                           <Table.Td>
                             <Button
                               size='compact-sm'

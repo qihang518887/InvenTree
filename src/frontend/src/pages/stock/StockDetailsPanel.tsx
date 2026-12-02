@@ -32,6 +32,8 @@ import { useFindSerialNumberForm } from '../../forms/StockForms';
 import { useInstance } from '../../hooks/UseInstance';
 import { useGlobalSettingsState } from '../../states/SettingsStates';
 
+import { bottleStateLabel, isSerializedBottle } from '../../functions/bottle';
+
 export function StockDetailsPanel({
   instance,
   allowImageEdit = false,
@@ -46,6 +48,11 @@ export function StockDetailsPanel({
   const navigate = useNavigate();
   const globalSettings = useGlobalSettingsState();
 
+  const bottleWorkspace = globalSettings.isSet('STOCK_BOTTLE_WORKSPACE');
+  const bottle = bottleWorkspace && isSerializedBottle(instance);
+  const hideQuantity = bottleWorkspace && !!(
+    bottle || instance?.opened_at || instance?.loaned_to || instance?.empty_returned_at
+  );
   const enableExpiry = useMemo(
     () => globalSettings.isSet('STOCK_ENABLE_EXPIRY'),
     [globalSettings]
@@ -76,7 +83,7 @@ export function StockDetailsPanel({
   const data = useMemo(() => {
     const d = { ...instance };
     d.available_stock = Math.max(0, (d.quantity ?? 0) - (d.allocated ?? 0));
-    d.opening_status = d.opened_at ? t`Opened` : t`Unopened`;
+    d.bottle_state = bottleStateLabel(!!d.opened_at, !!d.exhausted_at);
     return d;
   }, [instance]);
 
@@ -132,9 +139,9 @@ export function StockDetailsPanel({
   const tr: DetailsField[] = [
     {
       type: 'text',
-      name: 'opening_status',
-      label: t`Opening Status`,
-      hidden: !!instance?.serial
+      name: 'bottle_state',
+      label: t`Bottle State`,
+      hidden: !bottle
     },
     {
       type: 'text',
@@ -147,6 +154,12 @@ export function StockDetailsPanel({
       name: 'opened_at',
       label: t`Opened On`,
       hidden: !instance?.opened_at
+    },
+    {
+      type: 'date',
+      name: 'exhausted_at',
+      label: t`Exhausted On`,
+      hidden: !instance?.exhausted_at
     },
     {
       type: 'date',
@@ -234,7 +247,7 @@ export function StockDetailsPanel({
       name: 'quantity',
       label: t`Quantity`,
       unit: part?.units,
-      hidden: !!instance?.serial && instance?.quantity == 1
+      hidden: hideQuantity || (!!instance?.serial && instance?.quantity == 1)
     },
     {
       type: 'number',
@@ -242,7 +255,7 @@ export function StockDetailsPanel({
       label: t`Available`,
       unit: part?.units,
       icon: 'stock',
-      hidden: !!instance?.serial || instance.in_stock === false
+      hidden: hideQuantity || !!instance?.serial || instance.in_stock === false
     },
     {
       type: 'number',

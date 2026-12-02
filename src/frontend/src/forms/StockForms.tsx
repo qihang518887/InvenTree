@@ -72,6 +72,7 @@ import {
   RenderStockLocation
 } from '../components/render/Stock';
 import { StatusFilterOptions } from '../components/tables/Filter';
+import { isSerializedBottle } from '../functions/bottle';
 import { InvenTreeIcon } from '../functions/icons';
 import {
   useApiFormModal,
@@ -1211,6 +1212,7 @@ function StockOperationsRow({
   setMax = false,
   merge = false,
   transferMerge = false,
+  wholeBottle = false,
   returnStock = false,
   record
 }: Readonly<{
@@ -1221,6 +1223,7 @@ function StockOperationsRow({
   setMax?: boolean;
   merge?: boolean;
   transferMerge?: boolean;
+  wholeBottle?: boolean;
   returnStock?: boolean;
   record?: any;
 }>) {
@@ -1347,15 +1350,19 @@ function StockOperationsRow({
         </Table.Td>
         {!merge && (
           <Table.Td>
-            <TableFieldQuantityInput
-              min={0}
-              value={quantity ?? ''}
-              onChange={(value) => {
-                setQuantity(value);
-                props.changeFn(rowId, 'quantity', value);
-              }}
-              error={props.rowErrors?.quantity?.message}
-            />
+            {wholeBottle ? (
+              t`Whole bottle`
+            ) : (
+              <TableFieldQuantityInput
+                min={0}
+                value={quantity ?? ''}
+                onChange={(value) => {
+                  setQuantity(value);
+                  props.changeFn(rowId, 'quantity', value);
+                }}
+                error={props.rowErrors?.quantity?.message}
+              />
+            )}
           </Table.Td>
         )}
         <Table.Td>
@@ -1482,7 +1489,7 @@ function mapAdjustmentItems(items: any[], mergeDefault?: boolean) {
 function stockTransferFields(
   items: any[],
   mergeDefault: boolean,
-  allowMerge: boolean
+  bottleWorkspace: boolean
 ): ApiFormFieldSet {
   if (!items) {
     return {};
@@ -1497,7 +1504,13 @@ function stockTransferFields(
     items: {
       field_type: 'table',
       value: mapAdjustmentItems(items, mergeDefault).map((item) =>
-        allowMerge ? item : { ...item, merge: false }
+        bottleWorkspace
+          ? {
+              ...item,
+              quantity: isSerializedBottle(records[item.pk]) ? 1 : item.quantity,
+              merge: false
+            }
+          : item
       ),
       modelRenderer: (row: TableFieldRowProps) => {
         const record = records[row.item.pk];
@@ -1508,7 +1521,8 @@ function stockTransferFields(
             transfer
             changeStatus
             setMax
-            transferMerge={allowMerge}
+            wholeBottle={bottleWorkspace && isSerializedBottle(record)}
+            transferMerge={!bottleWorkspace}
             key={row.rowId}
             record={record}
           />
@@ -2035,7 +2049,7 @@ export function useTransferStockItem(props: StockOperationProps) {
       stockTransferFields(
         items,
         globalSettings.isSet('STOCK_MERGE_ON_TRANSFER'),
-        !globalSettings.isSet('STOCK_BOTTLE_WORKSPACE')
+        globalSettings.isSet('STOCK_BOTTLE_WORKSPACE')
       ),
     [globalSettings]
   );
