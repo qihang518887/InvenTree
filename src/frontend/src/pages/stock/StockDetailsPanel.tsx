@@ -27,6 +27,7 @@ import {
 } from '../../components/details/Details';
 import { DetailsImage } from '../../components/details/DetailsImage';
 import { ItemDetailsGrid } from '../../components/details/ItemDetails';
+import { useParameterDetailsGrid } from '../../components/details/ParameterDetailsGrid';
 import { formatCurrency } from '../../defaults/formatters';
 import { useFindSerialNumberForm } from '../../forms/StockForms';
 import { useInstance } from '../../hooks/UseInstance';
@@ -79,6 +80,11 @@ export function StockDetailsPanel({
   });
 
   const part = instance?.part_detail ?? fetchedPart ?? {};
+
+  const parametersTable = useParameterDetailsGrid({
+    model_type: ModelType.part,
+    model_id: bottle ? instance?.part : undefined
+  });
 
   const data = useMemo(() => {
     const d = { ...instance };
@@ -437,7 +443,8 @@ export function StockDetailsPanel({
         tables={[
           { fields: tr, item: data },
           { fields: bl, item: data },
-          { fields: br, item: data }
+          { fields: br, item: data },
+          parametersTable
         ]}
       >
         <Stack gap='xs'>

@@ -673,8 +673,8 @@ export default function StockDetail() {
           {
             name: t`Archive Empty Bottle`,
             hidden:
+              !isBottle ||
               !user.hasChangeRole(UserRoles.stock) ||
-              !bottleWorkspace ||
               !stockitem.empty_returned_at ||
               !!stockitem.bottle_archived_at,
             onClick: archiveBottle.open

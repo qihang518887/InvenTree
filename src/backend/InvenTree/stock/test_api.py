@@ -5128,6 +5128,22 @@ class StockBottleLifecycleTest(StockAPITestCase):
             [event.actor_id for event in events], [self.user.pk] * 3 + [processor.pk]
         )
 
+    def test_nonserialized_record_cannot_be_archived(self):
+        """Reject bottle actions on records which are not serialized bottles."""
+        item = StockItem.objects.create(
+            part_id=1,
+            location_id=5,
+            quantity=0,
+            opened_at=timezone.now(),
+            empty_returned_at=timezone.now(),
+        )
+        bottle = reverse('api-stock-item-bottle', kwargs={'pk': item.pk})
+
+        self.post(bottle, {'action': 'archive'}, expected_code=400)
+        item.refresh_from_db()
+        self.assertIsNone(item.bottle_archived_at)
+        self.assertEqual(item.location_id, 5)
+
 
 class StockItemDeletionTest(StockAPITestCase):
     """Tests for stock item deletion via the API."""
