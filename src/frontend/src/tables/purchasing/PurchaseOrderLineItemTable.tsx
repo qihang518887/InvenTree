@@ -112,7 +112,10 @@ export function PurchaseOrderLineItemTable({
     fields: importSessionFields,
     onFormSuccess: (response: any) => {
       openImporter(response.pk, {
-        onClose: table.refreshTable
+        onClose: () => {
+          table.refreshTable();
+          orderDetailRefresh();
+        }
       });
     }
   });
@@ -138,6 +141,7 @@ export function PurchaseOrderLineItemTable({
     items: receiveItems,
     orderPk: orderId,
     destinationPk: order.destination,
+    projectCodePk: order.project_code,
     formProps: {
       onClose: onReceiveItemsClose
     }

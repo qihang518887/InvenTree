@@ -68,7 +68,7 @@ import InstalledItemsTable from '../../tables/stock/InstalledItemsTable';
 import { StockItemTable } from '../../tables/stock/StockItemTable';
 import StockItemTestResultTable from '../../tables/stock/StockItemTestResultTable';
 import TransferOrderAllocationTable from '../../tables/stock/TransferOrderAllocationTable';
-import { BottleStockSummary } from './BottleStockSummary';
+import { BottleClassSummary } from './BottleStockSummary';
 import { StockDetailsPanel } from './StockDetailsPanel';
 
 export default function StockDetail() {
@@ -199,15 +199,11 @@ export default function StockDetail() {
       },
       {
         name: 'bottle-summary',
-        label: t`Same Part at This Location`,
+        label: t`Same Class Stock`,
         icon: <IconListDetails />,
         hidden: !bottleLocation || !isBottle || !stockitem.part,
         content: (
-          <BottleStockSummary
-            key={bottleLocation}
-            locationId={bottleLocation}
-            partId={stockitem.part}
-          />
+          <BottleClassSummary key={stockitem.part} partId={stockitem.part} />
         )
       },
       {

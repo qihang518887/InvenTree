@@ -1,5 +1,5 @@
 import { ModelFeature } from '@lib/enums/ModelFeature';
-import type { ModelType } from '@lib/enums/ModelType';
+import { ModelType } from '@lib/enums/ModelType';
 import type { ModelFeaturePanelFactory } from '@lib/types/Panel';
 
 /**
@@ -15,7 +15,8 @@ export const ModelFeaturePanelLookup: Record<string, ModelFeaturePanelFactory> =
         model_type: model as ModelType,
         model_id: id,
         parameter_count: instanceInfo.parameter_count as number,
-        locked: instanceInfo.locked as boolean
+        locked: instanceInfo.locked as boolean,
+        scanDisplay: model === ModelType.part
       });
     },
     [ModelFeature.attachments]: async ({ model, id, instanceInfo }) => {

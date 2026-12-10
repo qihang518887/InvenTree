@@ -16,6 +16,13 @@ SYSTEM_SETTINGS: dict[str, InvenTreeSettingsKeyType] = {
         'default': False,
         'validator': bool,
     },
+    'STOCK_OWNERSHIP_CONTROL': {
+        'name': _('Bottle Workflow Ownership Control'),
+        'description': _('Require ownership for bottle checkout and archiving'),
+        'default': False,
+        'validator': bool,
+        'flags': [SettingFlag.TOGGLE],
+    },
     'STOCK_DELETE_DEPLETED_DEFAULT': {
         'name': _('Delete Depleted Stock'),
         'description': _('Determines default behavior when a stock item is depleted'),
@@ -69,13 +76,6 @@ SYSTEM_SETTINGS: dict[str, InvenTreeSettingsKeyType] = {
         'description': _('Allow building with expired stock'),
         'default': False,
         'validator': bool,
-    },
-    'STOCK_OWNERSHIP_CONTROL': {
-        'name': _('Stock Ownership Control'),
-        'description': _('Enable ownership control over stock locations and items'),
-        'default': False,
-        'validator': bool,
-        'flags': [SettingFlag.TOGGLE],
     },
     'STOCK_LOCATION_DEFAULT_ICON': {
         'name': _('Stock Location Default Icon'),

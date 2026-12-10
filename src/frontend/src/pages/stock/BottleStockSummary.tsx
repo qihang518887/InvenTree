@@ -9,6 +9,7 @@ import {
   Alert,
   Anchor,
   Button,
+  Select,
   Skeleton,
   Stack,
   Table,
@@ -31,11 +32,32 @@ type BottleGroup = {
   opened: boolean;
   on_loan: boolean;
   bottles: number;
+  total_bottles: number;
   exhausted: boolean;
 };
 
-function partLabel(group: BottleGroup) {
-  return [group.name, group.revision, group.ipn].filter(Boolean).join(' · ');
+type BottleClassPart = {
+  part: number;
+  name: string;
+  revision: string | null;
+  ipn: string | null;
+  unopened: number;
+  opened: number;
+};
+
+type BottleClassSummaryData = {
+  part: number;
+  template: number;
+  name: string;
+  ipn: string | null;
+  unopened: number;
+  opened: number;
+  total: number;
+  parts: BottleClassPart[];
+};
+
+function partLabel(part: { name: string; revision: string | null; ipn: string | null }) {
+  return [part.name, part.revision, part.ipn].filter(Boolean).join(' · ');
 }
 
 function groupKey(group: BottleGroup) {
@@ -111,18 +133,26 @@ function BottleGroupItems({
   );
 }
 
-export function BottleStockSummary({
-  locationId,
-  partId
-}: Readonly<{ locationId: number; partId?: number }>) {
+export function BottleStockSummary({ locationId }: Readonly<{ locationId: number }>) {
   const api = useApi();
   const [search, setSearch] = useState('');
+  const [scopeId, setScopeId] = useState<number>(locationId);
   const [selectedKey, setSelectedKey] = useState<string>();
+  const layers = useQuery({
+    queryKey: ['stock-location-children', locationId],
+    queryFn: async () =>
+      (
+        await api.get<{ count: number; results: { pk: number; name: string }[] }>(
+          apiUrl(ApiEndpoints.stock_location_list),
+          { params: { parent: locationId, limit: 100 } }
+        )
+      ).data.results
+  });
   const { isPending, isError, data } = useQuery({
-    queryKey: ['bottle-summary', locationId],
+    queryKey: ['bottle-summary', scopeId],
     queryFn: async () =>
       (await api.get<BottleGroup[]>(
-        apiUrl(ApiEndpoints.stock_location_bottle_summary, locationId)
+        apiUrl(ApiEndpoints.stock_location_bottle_summary, scopeId)
       )).data
   });
 
@@ -132,27 +162,40 @@ export function BottleStockSummary({
   }
 
   const term = search.trim().toLocaleLowerCase();
-  const groups = data.filter(
-    (group) =>
-      (partId === undefined || group.part === partId) &&
-      partLabel(group).toLocaleLowerCase().includes(term)
+  const groups = data.filter((group) =>
+    partLabel(group).toLocaleLowerCase().includes(term)
   );
+  const layerOptions =
+    layers.data?.map((layer) => ({
+      value: String(layer.pk),
+      label: layer.name
+    })) ?? [];
 
   return (
     <Stack>
       <Text size='sm' c='dimmed'>
-        {partId === undefined
-          ? t`Scope: this location and its sublocations.`
-          : t`Scope: this part at the bottle's current or return location and its sublocations.`}
+        {t`Scope: this location and its sublocations. The warehouse column counts bottles held anywhere.`}
       </Text>
-      {partId === undefined && (
-        <TextInput
-          label={t`Find a part`}
-          placeholder={t`Search by name or part number`}
-          value={search}
-          onChange={(event) => setSearch(event.currentTarget.value)}
+      {layerOptions.length > 0 && (
+        <Select
+          label={t`Layer`}
+          value={String(scopeId)}
+          allowDeselect={false}
+          data={[
+            { value: String(locationId), label: t`All Sub-locations` },
+            ...layerOptions
+          ]}
+          onChange={(value) => {
+            if (value) setScopeId(Number(value));
+          }}
         />
       )}
+      <TextInput
+        label={t`Find a part`}
+        placeholder={t`Search by name or part number`}
+        value={search}
+        onChange={(event) => setSearch(event.currentTarget.value)}
+      />
       {[false, true].map((onLoan) => {
         const rows = groups.filter((group) => group.on_loan === onLoan);
         const selected = rows.find((group) => groupKey(group) === selectedKey);
@@ -168,7 +211,8 @@ export function BottleStockSummary({
                     <Table.Tr>
                       <Table.Th>{t`Part`}</Table.Th>
                       <Table.Th>{t`Bottle State`}</Table.Th>
-                      <Table.Th>{t`Bottle Count`}</Table.Th>
+                      <Table.Th>{t`In Location`}</Table.Th>
+                      <Table.Th>{t`In Warehouse`}</Table.Th>
                       <Table.Th>{t`Bottles`}</Table.Th>
                     </Table.Tr>
                   </Table.Thead>
@@ -183,6 +227,7 @@ export function BottleStockSummary({
                             {bottleStateLabel(group.opened, group.exhausted)}
                           </Table.Td>
                           <Table.Td>{group.bottles}</Table.Td>
+                          <Table.Td>{group.total_bottles}</Table.Td>
                           <Table.Td>
                             <Button
                               size='compact-sm'
@@ -203,13 +248,83 @@ export function BottleStockSummary({
             {selected && (
               <BottleGroupItems
                 key={groupKey(selected)}
-                locationId={locationId}
+                locationId={scopeId}
                 group={selected}
               />
             )}
           </Stack>
         );
       })}
+    </Stack>
+  );
+}
+
+export function BottleClassSummary({ partId }: Readonly<{ partId: number }>) {
+  const api = useApi();
+  const { isPending, isError, data } = useQuery({
+    queryKey: ['bottle-class-summary', partId],
+    queryFn: async () =>
+      (
+        await api.get<BottleClassSummaryData>(
+          apiUrl(ApiEndpoints.stock_part_bottle_summary, partId)
+        )
+      ).data
+  });
+
+  if (isPending) return <Skeleton height={80} />;
+  if (isError) {
+    return <Alert color='red'>{t`Could not load the class summary`}</Alert>;
+  }
+
+  return (
+    <Stack>
+      <Text size='sm' c='dimmed'>
+        {t`Whole warehouse: packaging specifications of the same template are merged.`}
+      </Text>
+      <Table.ScrollContainer minWidth={440}>
+        <Table>
+          <Table.Thead>
+            <Table.Tr>
+              <Table.Th>{t`Part`}</Table.Th>
+              <Table.Th>{t`Unopened`}</Table.Th>
+              <Table.Th>{t`Opened`}</Table.Th>
+              <Table.Th>{t`Total`}</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            <Table.Tr>
+              <Table.Td>
+                <Text fw={600}>{data.name}</Text>
+                <Text size='xs' c='dimmed'>
+                  {t`Same class total`}
+                </Text>
+              </Table.Td>
+              <Table.Td>
+                <Text fw={600}>{data.unopened}</Text>
+              </Table.Td>
+              <Table.Td>
+                <Text fw={600}>{data.opened}</Text>
+              </Table.Td>
+              <Table.Td>
+                <Text fw={600}>{data.total}</Text>
+              </Table.Td>
+            </Table.Tr>
+            {data.parts.length > 1 &&
+              data.parts.map((part) => (
+                <Table.Tr key={part.part}>
+                  <Table.Td>
+                    <Anchor component={Link} to={getDetailUrl(ModelType.part, part.part)}>
+                      {partLabel(part)}
+                    </Anchor>
+                  </Table.Td>
+                  <Table.Td>{part.unopened}</Table.Td>
+                  <Table.Td>{part.opened}</Table.Td>
+                  <Table.Td>{part.unopened + part.opened}</Table.Td>
+                </Table.Tr>
+              ))}
+          </Table.Tbody>
+        </Table>
+      </Table.ScrollContainer>
     </Stack>
   );
 }

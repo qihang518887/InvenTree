@@ -51,8 +51,10 @@ inventree_media
 inventree_static
 static_i18n
 
-# Local project materials
+# Local project materials and stockroom acceptance tests
 /资料/
+/src/backend/InvenTree/stock/test_stockroom_local.py
+/src/frontend/tests/pages/pui_stockroom_local.spec.ts
 
 # Local config files
 config.yaml

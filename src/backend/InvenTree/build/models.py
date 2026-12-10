@@ -901,18 +901,23 @@ class Build(
             copy_related_cache(source_item, new_item)
             copy_related_cache(source_item, new_stock_items[i])
 
+        user_id = user.pk if user else None
+
         split_events = []
         install_events = []
 
         # Split stock items for "split_items"
         for source_item, new_item, _quantity in split_items:
-            split_events.append(((), {'id': new_item.pk, 'parent': source_item.pk}))
+            split_events.append((
+                (),
+                {'id': new_item.pk, 'parent': source_item.pk, 'user_id': user_id},
+            ))
 
         # Install stock items for "install_items"
         for build_item, target_item, output, _quantity in install_items:
             install_events.append((
                 (),
-                {'id': target_item.pk, 'assembly_id': output.pk},
+                {'id': target_item.pk, 'assembly_id': output.pk, 'user_id': user_id},
             ))
 
             # Ensure the build item points to the (possibly newly split) stock item
@@ -1189,6 +1194,7 @@ class Build(
         location = kwargs.get('location')
         serials = kwargs.get('serials')
         auto_allocate = kwargs.get('auto_allocate', False)
+        project_code = kwargs.get('project_code', self.project_code)
 
         if location is None:
             location = self.destination or self.part.get_default_location()
@@ -1224,6 +1230,7 @@ class Build(
                 build=self,
                 batch=batch,
                 location=location,
+                project_code=project_code,
                 is_building=True,
             )
 
@@ -1247,6 +1254,7 @@ class Build(
                 part=self.part,
                 build=self,
                 batch=batch,
+                project_code=project_code,
                 is_building=True,
             )
 
@@ -1377,6 +1385,8 @@ class Build(
         if output.build != self:
             raise ValidationError(_('Build output does not match Build Order'))
 
+        self.check_output_allocations(output)
+
         # If quantity is not specified, assume the entire output quantity
         if quantity is None:
             quantity = output.quantity
@@ -1426,6 +1436,20 @@ class Build(
             # Delete allocations
             allocated_items.all().delete()
 
+    def check_output_allocations(self, output: stock.models.StockItem) -> None:
+        """Ensure that all stock allocated to a build output belongs to this build.
+
+        Arguments:
+            output: The StockItem instance (build output) to check
+
+        Raises:
+            ValidationError: If any allocation belongs to a different build
+        """
+        if output.items_to_install.exclude(build_line__build=self).exists():
+            raise ValidationError(
+                _('Build output has stock allocated from a different build order')
+            )
+
     def can_complete_output(
         self,
         output: stock.models.StockItem,
@@ -1453,6 +1477,8 @@ class Build(
 
         if output.build != self:
             raise ValidationError(_('Build output does not match Build Order'))
+
+        self.check_output_allocations(output)
 
         prevent_incomplete = get_global_setting(
             'PREVENT_BUILD_COMPLETION_HAVING_INCOMPLETED_TESTS'
@@ -1556,7 +1582,12 @@ class Build(
         ):
             output.save(add_note=False)
 
-        trigger_event(BuildEvents.OUTPUT_COMPLETED, id=output.pk, build_id=self.pk)
+        trigger_event(
+            BuildEvents.OUTPUT_COMPLETED,
+            id=output.pk,
+            build_id=self.pk,
+            user_id=user.pk if user else None,
+        )
 
         # Increase the completed quantity for this build
         # Increment at the database level to prevent lost updates
@@ -1833,6 +1864,10 @@ class Build(
         - If a single stock item is found, we can allocate that and move on!
         - If multiple stock items are found, we *may* be able to allocate:
             - If the calling function has specified that items are interchangeable
+        - If a build quantity is specified, only allocate enough stock for that
+          number of additional build outputs (setup quantity is ignored)
+            - Allocation is limited to the outstanding requirement for each line,
+              unless 'allow_over_allocation' is specified
         """
         location = kwargs.get('location')
         exclude_location = kwargs.get('exclude_location')
@@ -1841,6 +1876,19 @@ class Build(
         optional_items = kwargs.get('optional_items', False)
         stock_sort_by = kwargs.get('stock_sort_by', stock.models.STOCK_SORT_DEFAULT)
         line_ids = kwargs.get('line_ids')
+
+        # Optional number of (additional) build outputs to allocate stock for
+        build_quantity = kwargs.get('quantity')
+
+        # Allow the specified build quantity to exceed the outstanding requirement
+        # Note: only applies if a build quantity is specified
+        allow_over_allocation = kwargs.get('allow_over_allocation', False)
+
+        if build_quantity is not None:
+            build_quantity = decimal.Decimal(str(build_quantity))
+
+            if build_quantity <= 0:
+                return
 
         # Exclude expired stock (unless it may be used for building)
         expiry_filter = stock.models.StockItem.allowed_expiry_filter(
@@ -1891,6 +1939,19 @@ class Build(
                 continue
 
             unallocated_quantity = max(line_item.required - line_item.allocated, 0)
+
+            if build_quantity is not None:
+                # Allocate the requirement for the specified build quantity
+                quantity_required = bom_item.get_required_quantity(
+                    build_quantity, include_setup=False
+                )
+
+                if allow_over_allocation:
+                    # Ignore the outstanding requirement for the line item
+                    unallocated_quantity = quantity_required
+                else:
+                    # Limit allocation to the outstanding requirement for the line item
+                    unallocated_quantity = min(unallocated_quantity, quantity_required)
 
             if unallocated_quantity <= 0:
                 # This BomItem is fully allocated, we can continue
@@ -2395,6 +2456,16 @@ class BuildItem(InvenTreeMetadataModel):
                         'Build item must specify a build output, as master part is marked as trackable'
                     )
                 )
+
+            # The build output must belong to the same build as the build line
+            if (
+                self.install_into
+                and self.build_line
+                and self.install_into.build_id != self.build_line.build_id
+            ):
+                raise ValidationError({
+                    'install_into': _('Build output does not match the parent build')
+                })
 
             # Expired stock may only be newly allocated if permitted
             # (existing allocations of since-expired stock remain editable)

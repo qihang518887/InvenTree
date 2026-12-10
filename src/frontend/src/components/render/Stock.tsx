@@ -141,10 +141,17 @@ export function RenderStockItem(
     </Group>
   );
 
+  // Show the selected scan parameters (if provided by the caller)
+  const primary = instance.scan_display
+    ? [instance.part_detail?.name, instance.scan_display]
+        .filter(Boolean)
+        .join(' · ')
+    : instance.part_detail?.full_name;
+
   return (
     <RenderInlineModel
       {...props}
-      primary={instance.part_detail?.full_name}
+      primary={primary}
       secondary={secondary}
       suffix={suffix}
       image={instance.part_detail?.thumbnail || instance.part_detail?.image}

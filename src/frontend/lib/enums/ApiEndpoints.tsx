@@ -147,6 +147,7 @@ export enum ApiEndpoints {
 
   // Stock item API endpoints
   stock_item_list = 'stock/',
+  stock_part_bottle_summary = 'stock/part/:id/bottle-summary/',
   stock_test_result_list = 'stock/test/',
   stock_transfer = 'stock/transfer/',
   stock_remove = 'stock/remove/',
@@ -275,6 +276,7 @@ export enum ApiEndpoints {
   sso_list = 'admin/sso/',
   parameter_list = 'parameter/',
   parameter_template_list = 'parameter/template/',
+  metadata = 'metadata/:model/:id/',
   tag_list = 'tag/',
 
   // Internal system things

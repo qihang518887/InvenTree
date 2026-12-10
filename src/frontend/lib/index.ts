@@ -19,6 +19,7 @@ export { SettingFlag } from './types/Settings';
 
 export type {
   InvenTreePluginContext,
+  PluginRouteContext,
   InvenTreeFormsContext,
   InvenTreeTablesContext,
   ImporterDrawerContext,
@@ -44,6 +45,13 @@ export type {
 } from './types/Tables';
 
 export type { UserTips } from './types/User';
+
+export type {
+  DetailsField,
+  DetailsFieldBadgeType,
+  DetailsFieldValueFormatterReturn,
+  DetailsTableProps
+} from './types/Details';
 
 export type {
   TableFilterChoice,

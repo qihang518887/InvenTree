@@ -51,9 +51,6 @@ export function StockDetailsPanel({
 
   const bottleWorkspace = globalSettings.isSet('STOCK_BOTTLE_WORKSPACE');
   const bottle = bottleWorkspace && isSerializedBottle(instance);
-  const hideQuantity = bottleWorkspace && !!(
-    bottle || instance?.opened_at || instance?.loaned_to || instance?.empty_returned_at
-  );
   const enableExpiry = useMemo(
     () => globalSettings.isSet('STOCK_ENABLE_EXPIRY'),
     [globalSettings]
@@ -253,7 +250,7 @@ export function StockDetailsPanel({
       name: 'quantity',
       label: t`Quantity`,
       unit: part?.units,
-      hidden: hideQuantity || (!!instance?.serial && instance?.quantity == 1)
+      hidden: !!instance?.serial && instance?.quantity == 1
     },
     {
       type: 'number',
@@ -261,7 +258,7 @@ export function StockDetailsPanel({
       label: t`Available`,
       unit: part?.units,
       icon: 'stock',
-      hidden: hideQuantity || !!instance?.serial || instance.in_stock === false
+      hidden: !!instance?.serial || instance.in_stock === false
     },
     {
       type: 'number',
@@ -299,6 +296,22 @@ export function StockDetailsPanel({
           ? `${location.name} - ${location.description}`
           : location?.name,
       hidden: !instance?.location
+    },
+    {
+      type: 'text',
+      name: 'effective_owner',
+      label: instance?.owner ? t`Owner` : t`Owner (from location)`,
+      badge: 'owner',
+      icon: 'user',
+      hidden: !instance?.effective_owner
+    },
+    {
+      type: 'text',
+      name: 'project_code_label',
+      label: t`Project Code`,
+      icon: 'reference',
+      copy: true,
+      hidden: !instance?.project_code
     },
     {
       type: 'link',

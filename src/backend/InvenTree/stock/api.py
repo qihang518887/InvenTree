@@ -22,10 +22,13 @@ from rest_framework.response import Response
 from rest_framework.serializers import ValidationError
 
 import common.filters
+import common.models
 import InvenTree.helpers
 import InvenTree.permissions
+import stock.filters
 import stock.serializers as StockSerializers
 from build.models import Build
+from common.settings import get_global_setting
 from company.models import Company, ManufacturerPart, SupplierPart
 from data_exporter.mixins import DataExportViewMixin
 from generic.search import search_provider
@@ -66,6 +69,7 @@ from stock.models import (
 )
 from stock.status_codes import StockHistoryCode, StockStatus
 from stock.system_settings import stock_expiry_enabled
+from users.models import Owner
 from users.permissions import check_user_permission
 
 
@@ -147,6 +151,16 @@ class StockItemWorkflowAction(StockItemContextMixin, GenericAPIView):
         InvenTree.permissions.InvenTreeTokenMatchesOASRequirements,
     ]
 
+    @staticmethod
+    def enforce_bottle_ownership(item: StockItem, user):
+        """Preserve opt-in ownership checks for the custom workflow only."""
+        if user.is_superuser or not get_global_setting('STOCK_OWNERSHIP_CONTROL'):
+            return
+
+        owner = item.get_item_owner() if item.in_stock else item.owner
+        if owner is not None and not owner.is_user_allowed(user, include_group=True):
+            raise PermissionDenied()
+
 
 class StockItemLoan(StockItemWorkflowAction):
     """Check out or return an entire stock item without adjusting its quantity."""
@@ -178,8 +192,7 @@ class StockItemLoan(StockItemWorkflowAction):
         else:
             if not item.serialized:
                 raise ValidationError(_('Only serialized bottles can be checked out'))
-            if not item.check_ownership(request.user):
-                raise PermissionDenied()
+            self.enforce_bottle_ownership(item, request.user)
             if item.loaned_to_id or not item.location_id or not item.in_stock:
                 raise ValidationError(_('Stock item is not available to check out'))
             if item.allocation_count():
@@ -216,8 +229,7 @@ class StockItemBottle(StockItemWorkflowAction):
         user = request.user
 
         if action == 'archive':
-            if not item.check_ownership(user):
-                raise PermissionDenied()
+            self.enforce_bottle_ownership(item, user)
             if not item.serialized:
                 raise ValidationError(_('Bottle actions require a serialized bottle'))
             if not item.empty_returned_at or item.bottle_archived_at:
@@ -438,6 +450,44 @@ class StockMerge(CreateAPI):
         return ctx
 
 
+def annotate_effective_owner(queryset):
+    """Ensure that a StockItem or StockLocation queryset has the 'effective_owner' annotation.
+
+    The annotation is usually provided by the serializer annotate_queryset() method,
+    but is added here if it is missing.
+    """
+    if 'effective_owner' in queryset.query.annotations:
+        return queryset
+
+    if queryset.model is StockLocation:
+        annotation = stock.filters.annotate_location_owner()
+    else:
+        annotation = stock.filters.annotate_item_owner()
+
+    return queryset.annotate(effective_owner=annotation)
+
+
+def filter_owned_by_user(queryset, user, value: bool):
+    """Filter a StockItem or StockLocation queryset by "effective" owners matching a user.
+
+    Arguments:
+        queryset: The queryset to filter
+        user: The user to match (directly, or via any of their groups)
+        value: If True, include matching items; if False, exclude them
+    """
+    owners = [owner.pk for owner in Owner.get_owners_matching_user(user)]
+    queryset = annotate_effective_owner(queryset)
+
+    if value:
+        return queryset.filter(effective_owner__in=owners)
+
+    # Items with no effective owner must be included explicitly,
+    # as SQL NULL never matches the negated IN clause
+    return queryset.filter(
+        Q(effective_owner__isnull=True) | ~Q(effective_owner__in=owners)
+    ).distinct()
+
+
 class StockLocationFilter(FilterSet):
     """Base class for custom API filters for the StockLocation endpoint."""
 
@@ -450,6 +500,29 @@ class StockLocationFilter(FilterSet):
     location_type = rest_filters.ModelChoiceFilter(
         queryset=StockLocationType.objects.all(), field_name='location_type'
     )
+
+    owner = rest_filters.ModelChoiceFilter(
+        queryset=Owner.objects.all(),
+        label=_('Owner'),
+        method='filter_owner',
+        help_text=_(
+            'Filter by owner (including owners inherited from parent locations)'
+        ),
+    )
+
+    def filter_owner(self, queryset, name, owner):
+        """Filter by the "effective" owner of the location."""
+        return annotate_effective_owner(queryset).filter(effective_owner=owner.pk)
+
+    owned_by_me = rest_filters.BooleanFilter(
+        label=_('Owned by me'),
+        method='filter_owned_by_me',
+        help_text=_('Filter by locations owned by the current user (or their groups)'),
+    )
+
+    def filter_owned_by_me(self, queryset, name, value):
+        """Filter by locations owned by the current user, or one of their groups."""
+        return filter_owned_by_user(queryset, self.request.user, str2bool(value))
 
     has_location_type = rest_filters.BooleanFilter(
         label='has_location_type', method='filter_has_location_type'
@@ -602,6 +675,17 @@ class StockLocationList(
     ordering = ['tree_id', 'lft', 'name']
 
 
+def bottle_inventory_scope():
+    """Match serialized bottles still held in stock or by a borrower."""
+    held = StockItem.IN_STOCK_FILTER | Q(loaned_to__isnull=False)
+    return (
+        held
+        & Q(quantity=1, serial__isnull=False)
+        & ~Q(serial='')
+        & Q(bottle_archived_at__isnull=True)
+    )
+
+
 def bottle_location_scope(location):
     """Match serialized bottles present in, or due back to, a location subtree."""
     locations = location.get_descendants(include_self=True).values('pk')
@@ -620,6 +704,20 @@ class StockLocationBottleSummary(GenericAPIView):
     @extend_schema(responses=StockSerializers.StockBottleSummarySerializer(many=True))
     def get(self, request, *args, **kwargs):
         """Group by exact part, opening state, and whether the bottle is on loan."""
+        global_rows = (
+            StockItem.objects.filter(bottle_inventory_scope())
+            .values(
+                'part',
+                opened=Q(opened_at__isnull=False),
+                exhausted=Q(exhausted_at__isnull=False),
+                on_loan=Q(loaned_to__isnull=False),
+            )
+            .annotate(bottles=Count('pk'))
+        )
+        totals = {}
+        for row in global_rows:
+            key = (row['part'], row['opened'], row['exhausted'], row['on_loan'])
+            totals[key] = row['bottles']
         rows = (
             StockItem.objects.filter(bottle_location_scope(self.get_object()))
             .values(
@@ -634,7 +732,64 @@ class StockLocationBottleSummary(GenericAPIView):
             .annotate(bottles=Count('pk'))
             .order_by('on_loan', 'name', 'part', 'opened', 'exhausted')
         )
-        return Response(self.get_serializer(rows, many=True).data)
+        data = []
+        for row in rows:
+            key = (row['part'], row['opened'], row['exhausted'], row['on_loan'])
+            row['total_bottles'] = totals.get(key, row['bottles'])
+            data.append(row)
+        return Response(self.get_serializer(data, many=True).data)
+
+
+class StockPartBottleSummary(GenericAPIView):
+    """Count unopened and opened bottles of one part's variant class."""
+
+    queryset = Part.objects.all()
+    serializer_class = StockSerializers.StockBottleClassSummarySerializer
+    role_required = 'stock.view'
+
+    @extend_schema(responses=StockSerializers.StockBottleClassSummarySerializer)
+    def get(self, request, *args, **kwargs):
+        """Merge pack sizes which share a template part, across the whole warehouse."""
+        part = self.get_object()
+        template = part.get_root()
+        # Packaging specifications are the variants; a standalone part is its own spec
+        specs = list(template.get_descendants(include_self=False)) or [template]
+        rows = (
+            StockItem.objects.filter(
+                bottle_inventory_scope(),
+                part__in=specs,
+                exhausted_at__isnull=True,
+            )
+            .values('part', opened=Q(opened_at__isnull=False))
+            .annotate(bottles=Count('pk'))
+        )
+        breakdown = {
+            entry.pk: {
+                'part': entry.pk,
+                'name': entry.name,
+                'revision': entry.revision,
+                'ipn': entry.IPN,
+                'unopened': 0,
+                'opened': 0,
+            }
+            for entry in specs
+        }
+        for row in rows:
+            counts = breakdown[row['part']]
+            counts['opened' if row['opened'] else 'unopened'] += row['bottles']
+        unopened = sum(entry['unopened'] for entry in breakdown.values())
+        opened = sum(entry['opened'] for entry in breakdown.values())
+        data = {
+            'part': part.pk,
+            'template': template.pk,
+            'name': template.name,
+            'ipn': template.IPN,
+            'unopened': unopened,
+            'opened': opened,
+            'total': unopened + opened,
+            'parts': list(breakdown.values()),
+        }
+        return Response(self.get_serializer(data).data)
 
 
 class StockLocationDetail(
@@ -785,6 +940,32 @@ class StockFilter(FilterSet):
         ]
 
     # Relationship filters
+    owner = rest_filters.ModelChoiceFilter(
+        queryset=Owner.objects.all(),
+        label=_('Owner'),
+        method='filter_owner',
+        help_text=_('Filter by owner (including owners inherited from the location)'),
+    )
+
+    def filter_owner(self, queryset, name, owner):
+        """Filter by the "effective" owner of the stock item.
+
+        Matches items where:
+        - The item owner matches; or
+        - The item has no owner, and the effective owner of its location matches
+        """
+        return annotate_effective_owner(queryset).filter(effective_owner=owner.pk)
+
+    owned_by_me = rest_filters.BooleanFilter(
+        label=_('Owned by me'),
+        method='filter_owned_by_me',
+        help_text=_('Filter by stock owned by the current user (or their groups)'),
+    )
+
+    def filter_owned_by_me(self, queryset, name, value):
+        """Filter by stock owned by the current user, or one of their groups."""
+        return filter_owned_by_user(queryset, self.request.user, str2bool(value))
+
     manufacturer = rest_filters.ModelChoiceFilter(
         label='Manufacturer',
         queryset=Company.objects.all(),
@@ -810,6 +991,22 @@ class StockFilter(FilterSet):
         queryset=Company.objects.filter(is_supplier=True),
         field_name='supplier_part__supplier',
     )
+
+    project_code = rest_filters.ModelChoiceFilter(
+        queryset=common.models.ProjectCode.objects.all(),
+        field_name='project_code',
+        label=_('Project Code'),
+    )
+
+    has_project_code = rest_filters.BooleanFilter(
+        label=_('Has Project Code'), method='filter_has_project_code'
+    )
+
+    def filter_has_project_code(self, queryset, name, value):
+        """Filter by whether or not the stock item has a project code."""
+        if str2bool(value):
+            return queryset.exclude(project_code=None)
+        return queryset.filter(project_code=None)
 
     include_variants = rest_filters.BooleanFilter(
         label=_('Include Variants'), method='filter_include_variants'
@@ -1302,6 +1499,7 @@ class StockOutputOptions(OutputConfiguration):
         InvenTreeOutputOption('path_detail'),
         InvenTreeOutputOption('supplier_part_detail'),
         InvenTreeOutputOption('location_detail'),
+        InvenTreeOutputOption('project_code_detail', default=True),
         InvenTreeOutputOption('tests'),
         InvenTreeOutputOption('consumed_by_detail'),
         InvenTreeOutputOption('borrower_name'),
@@ -1360,7 +1558,8 @@ class StockList(
         expiry_date = data.get('expiry_date', None)
 
         # An expiry date was *not* specified - try to infer it!
-        if expiry_date is None and part.default_expiry > 0:
+        # The default expiry is only applied if the stock expiry feature is enabled
+        if expiry_date is None and part.default_expiry > 0 and stock_expiry_enabled():
             data['expiry_date'] = InvenTree.helpers.current_date() + timedelta(
                 days=part.default_expiry
             )
@@ -1560,6 +1759,7 @@ class StockList(
         'SKU': 'supplier_part__SKU',
         'MPN': 'supplier_part__manufacturer_part__MPN',
         'stock': ['quantity', 'serial_int', 'serial'],
+        'project_code': ['project_code__code'],
     }
 
     ordering_fields = [
@@ -1568,6 +1768,7 @@ class StockList(
         'part',
         'part__name',
         'part__IPN',
+        'project_code',
         'updated',
         'purchase_price',
         'creation_date',
@@ -1591,6 +1792,7 @@ class StockList(
         'part__name',
         'part__IPN',
         'part__description',
+        'project_code__code',
         'supplier_part__SKU',
         'supplier_part__supplier__name',
         'supplier_part__manufacturer_part__MPN',
@@ -1806,6 +2008,12 @@ stock_api_urls = [
             ),
             path('', StockLocationTypeList.as_view(), name='api-location-type-list'),
         ]),
+    ),
+    # Bottle counts across one chemical class (template part and its variants)
+    path(
+        'part/<int:pk>/bottle-summary/',
+        StockPartBottleSummary.as_view(),
+        name='api-part-bottle-summary',
     ),
     # Endpoints for bulk stock adjustment actions
     path('count/', StockCount.as_view(), name='api-stock-count'),

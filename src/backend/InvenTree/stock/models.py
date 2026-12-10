@@ -279,36 +279,18 @@ class StockLocation(
         self.custom_icon = value
 
     def get_location_owner(self):
-        """Get the closest "owner" for this location.
+        """Get the "effective" owner for this location.
 
-        Start at this location, and traverse "up" the location tree until we find an owner
+        Start at this location, and traverse "up" the location tree until we find an owner.
+
+        Note: Ownership is informational only, and does not restrict access.
+        See also: stock.filters.annotate_location_owner()
         """
         for loc in self.get_ancestors(include_self=True, ascending=True):
             if loc.owner is not None:
                 return loc.owner
 
         return None
-
-    def check_ownership(self, user):
-        """Check if the user "owns" (is one of the owners of) the location."""
-        # Superuser accounts automatically "own" everything
-        if user.is_superuser:
-            return True
-
-        ownership_enabled = get_global_setting('STOCK_OWNERSHIP_CONTROL')
-
-        if not ownership_enabled:
-            # Location ownership function is not enabled, so return True
-            return True
-
-        owner = self.get_location_owner()
-
-        if owner is None:
-            # No owner set, for this location or any location above
-            # So, no ownership checks to perform!
-            return True
-
-        return owner.is_user_allowed(user, include_group=True)
 
     def clean(self):
         """Custom clean action for the StockLocation model.
@@ -909,6 +891,7 @@ class StockItem(
             'customer': CompanyModels.Company,
             'consumed_by': build.models.Build,
             'sales_order': order.models.SalesOrder,
+            'project_code': common.models.ProjectCode,
         }
 
         for field, model in fk_relations.items():
@@ -1539,6 +1522,15 @@ class StockItem(
         related_name='stock_items',
     )
 
+    project_code = models.ForeignKey(
+        common.models.ProjectCode,
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        verbose_name=_('Project Code'),
+        help_text=_('Project code for this stock item'),
+    )
+
     @transaction.atomic
     def convert_to_variant(self, variant, user, notes=None):
         """Convert this StockItem instance to a "variant", i.e. change the "part" reference field."""
@@ -1561,41 +1553,21 @@ class StockItem(
             self.save()
 
     def get_item_owner(self):
-        """Return the closest "owner" for this StockItem.
+        """Return the "effective" owner for this StockItem.
 
         - If the item has an owner set, return that
-        - If the item is "in stock", check the StockLocation
-        - Otherwise, return None
+        - Otherwise, return the effective owner of the item's location (if any)
+
+        Note: Ownership is informational only, and does not restrict access.
+        See also: stock.filters.annotate_item_owner()
         """
         if self.owner is not None:
             return self.owner
 
-        if self.in_stock and self.location is not None:
-            loc_owner = self.location.get_location_owner()
-
-            if loc_owner:
-                return loc_owner
+        if self.location is not None:
+            return self.location.get_location_owner()
 
         return None
-
-    def check_ownership(self, user):
-        """Check if the user "owns" (or is one of the owners of) the item."""
-        # Superuser accounts automatically "own" everything
-        if user.is_superuser:
-            return True
-
-        ownership_enabled = get_global_setting('STOCK_OWNERSHIP_CONTROL')
-
-        if not ownership_enabled:
-            # Location ownership function is not enabled, so return True
-            return True
-
-        owner = self.get_item_owner()
-
-        if owner is None:
-            return True
-
-        return owner.is_user_allowed(user, include_group=True)
 
     def is_stale(self):
         """Returns True if this Stock item is "stale".
@@ -1713,6 +1685,7 @@ class StockItem(
             StockEvents.ITEM_ASSIGNED_TO_CUSTOMER,
             id=self.id,
             customer=customer.id if customer else None,
+            user_id=user.pk if user else None,
         )
 
         # Return the reference to the stock item
@@ -1821,7 +1794,11 @@ class StockItem(
 
         item.clearAllocations()
 
-        trigger_event(StockEvents.ITEM_RETURNED_TO_STOCK, id=item.id)
+        trigger_event(
+            StockEvents.ITEM_RETURNED_TO_STOCK,
+            id=item.id,
+            user_id=user.pk if user else None,
+        )
 
         # Attempt to merge returned item into parent item:
         # - 'merge' parameter is True
@@ -2129,6 +2106,7 @@ class StockItem(
             StockEvents.ITEM_INSTALLED_INTO_ASSEMBLY,
             id=stock_item.pk,
             assembly_id=self.pk,
+            user_id=user.pk if user else None,
         )
 
     @transaction.atomic
@@ -2436,7 +2414,9 @@ class StockItem(
         ):
             self.save(add_note=False)
 
-        trigger_event(StockEvents.ITEM_DISASSEMBLED, id=self.pk)
+        trigger_event(
+            StockEvents.ITEM_DISASSEMBLED, id=self.pk, user_id=user.pk if user else None
+        )
 
         return items
 
@@ -3189,7 +3169,12 @@ class StockItem(
         except Exception:
             pass
 
-        trigger_event(StockEvents.ITEM_SPLIT, id=new_stock.id, parent=self.id)
+        trigger_event(
+            StockEvents.ITEM_SPLIT,
+            id=new_stock.id,
+            parent=self.id,
+            user_id=user.pk if user else None,
+        )
 
         # Return a copy of the "new" stock item
         return new_stock
@@ -3366,6 +3351,7 @@ class StockItem(
             old_location=current_location.id if current_location else None,
             new_location=location.id if location else None,
             quantity=quantity,
+            user_id=user.pk if user else None,
         )
 
         return True
@@ -3533,6 +3519,7 @@ class StockItem(
                     StockEvents.ITEM_COUNTED,
                     id=self.id,
                     quantity=1 if self.serialized else float(self.quantity),
+                    user_id=user.pk if user else None,
                 )
 
     @transaction.atomic

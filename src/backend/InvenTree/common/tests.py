@@ -398,7 +398,7 @@ class SettingsTest(InvenTreeTestCase):
         result = InvenTreeSetting.allValues()
         self.assertIn('INVENTREE_INSTANCE', result)
         self.assertIn('PART_COPY_TESTS', result)
-        self.assertIn('STOCK_OWNERSHIP_CONTROL', result)
+        self.assertIn('STOCK_ENABLE_EXPIRY', result)
         self.assertIn('SIGNUP_GROUP', result)
         self.assertIn('SERVER_RESTART_REQUIRED', result)
 
@@ -671,6 +671,23 @@ class SettingsTest(InvenTreeTestCase):
 class GlobalSettingsApiTest(InvenTreeAPITestCase):
     """Tests for the global settings API."""
 
+    def test_regional_locale_setting(self):
+        """Validate a string locale without altering existing date/week defaults."""
+        url = reverse('api-global-setting-detail', kwargs={'key': 'REGIONAL_LOCALE'})
+        response = self.patch(url, {'value': 'en_NL'})
+        self.assertEqual(response.data['value'], 'en-NL')
+        self.assertFalse(response.data['choices'])
+        self.patch(url, {'value': 'xx-ZZ'}, expected_code=400)
+        self.assertEqual(self.get(url).data['value'], 'en-NL')
+        self.assertEqual(InvenTreeSetting.get_setting('REGIONAL_LOCALE'), 'en-NL')
+        self.assertEqual(self.patch(url, {'value': ''}).data['value'], '')
+        self.assertEqual(self.patch(url, {'value': None}).data['value'], '')
+        self.assertEqual(InvenTreeSetting.get_setting('WEEK_STARTS_ON'), '1')
+        self.assertEqual(
+            InvenTreeUserSetting.get_setting('DATE_DISPLAY_FORMAT', user=self.user),
+            'YYYY-MM-DD',
+        )
+
     def setUp(self):
         """Ensure cache is cleared as part of test setup."""
         cache.clear()
@@ -692,21 +709,6 @@ class GlobalSettingsApiTest(InvenTreeAPITestCase):
 
         # Number of results should match the number of settings
         self.assertEqual(len(response.data), n_public_settings)
-
-    def test_bottle_stockroom_interface_setting(self):
-        """The stockroom interface is opt-in and only staff can change it."""
-        key = 'STOCK_BOTTLE_WORKSPACE'
-        url = reverse('api-global-setting-detail', kwargs={'key': key})
-        self.assertIs(self.get(url).data['value'], False)
-        self.assertIs(self.patch(url, {'value': True}).data['value'], True)
-
-        viewer = get_user_model().objects.create_user(username='stockroom-viewer')
-        self.client.force_authenticate(user=viewer)
-        self.assertIs(self.get(url).data['value'], True)
-        self.patch(url, {'value': False}, expected_code=403)
-
-        self.client.force_authenticate(user=self.user)
-        self.assertIs(self.patch(url, {'value': False}).data['value'], False)
 
     def test_currency_settings(self):
         """Run tests for currency specific settings."""

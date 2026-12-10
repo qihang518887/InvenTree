@@ -12,7 +12,8 @@ export default function ParametersPanel({
   hidden,
   allowEdit = true,
   locked = false,
-  parameter_count
+  parameter_count,
+  scanDisplay = false
 }: {
   model_type: ModelType;
   model_id: number | undefined;
@@ -20,6 +21,7 @@ export default function ParametersPanel({
   allowEdit?: boolean;
   locked?: boolean;
   parameter_count?: number;
+  scanDisplay?: boolean;
 }): PanelType {
   return {
     name: 'parameters',
@@ -36,6 +38,7 @@ export default function ParametersPanel({
             allowEdit={allowEdit && !locked}
             modelType={model_type}
             modelId={model_id}
+            scanDisplay={scanDisplay}
           />
         </Stack>
       ) : (

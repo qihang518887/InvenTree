@@ -10,6 +10,7 @@ import {
 import type { TableFilter } from '@lib/types/Filters';
 import type { TableColumn } from '@lib/types/Tables';
 import { t } from '@lingui/core/macro';
+import { Checkbox } from '@mantine/core';
 import { IconFileUpload, IconPlus } from '@tabler/icons-react';
 import { useCallback, useMemo, useState } from 'react';
 import { ActionDropdown } from '../../components/items/ActionDropdown';
@@ -22,8 +23,10 @@ import {
 import { UserFilter } from '../../components/tables/Filter';
 import { InvenTreeTable } from '../../components/tables/InvenTreeTable';
 import { TableHoverCard } from '../../components/tables/TableHoverCard';
+import { useApi } from '../../contexts/ApiContext';
 import { useParameterFields } from '../../forms/CommonForms';
 import { dataImporterSessionFields } from '../../forms/ImporterForms';
+import { showApiErrorMessage } from '../../functions/notifications';
 import {
   useCreateApiFormModal,
   useDeleteApiFormModal,
@@ -38,15 +41,38 @@ import { useUserState } from '../../states/UserState';
 export function ParameterTable({
   modelType,
   modelId,
-  allowEdit = true
+  allowEdit = true,
+  scanDisplay = false
 }: Readonly<{
   modelType: ModelType;
   modelId: number;
   allowEdit?: boolean;
+  scanDisplay?: boolean;
 }>) {
   const table = useTable('parameters');
   const user = useUserState();
+  const api = useApi();
   const canDelete = allowEdit && user.hasDeletePermission(modelType);
+  const canChange = user.hasChangePermission(modelType);
+
+  const toggleScanDisplay = useCallback(
+    (record: any) => {
+      api
+        .patch(
+          apiUrl(ApiEndpoints.metadata, record.pk, { model: 'parameter' }),
+          { metadata: { scan_display: !record.metadata?.scan_display } }
+        )
+        .then(() => table.refreshTable())
+        .catch((error) => {
+          showApiErrorMessage({
+            error: error,
+            title: t`API Error`,
+            message: t`Failed to update the scan display`
+          });
+        });
+    },
+    [api, table]
+  );
 
   const tableColumns: TableColumn[] = useMemo(() => {
     return [
@@ -108,9 +134,27 @@ export function ParameterTable({
         ordering: 'updated_by',
         filter: 'updated_by',
         title: t`Updated By`
-      })
+      }),
+      ...(scanDisplay
+        ? [
+            {
+              accessor: 'metadata.scan_display',
+              title: t`Scan Display`,
+              sortable: false,
+              switchable: false,
+              render: (record: any) => (
+                <Checkbox
+                  checked={!!record.metadata?.scan_display}
+                  disabled={!canChange}
+                  aria-label={t`Show on scan`}
+                  onChange={() => toggleScanDisplay(record)}
+                />
+              )
+            }
+          ]
+        : [])
     ];
-  }, [user]);
+  }, [user, scanDisplay, canChange, toggleScanDisplay]);
 
   const tableFilters: TableFilter[] = useMemo(() => {
     return [

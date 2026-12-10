@@ -30,6 +30,31 @@ import { showApiErrorMessage } from '../../functions/notifications';
 import { useStockAdjustActions } from '../../hooks/UseStockAdjustActions';
 import BarcodeScanTable from '../../tables/general/BarcodeScanTable';
 
+/**
+ * Read the native part parameters selected for display on the scan result.
+ *
+ * Selection is stored in the parameter metadata, so the maintainer can pick
+ * existing parameters or add new ones without any scan-specific text.
+ */
+async function fetchScanDisplay(partId: number): Promise<string | undefined> {
+  const response = await api.get(apiUrl(ApiEndpoints.parameter_list), {
+    params: { model_type: ModelType.part, model_id: partId, limit: 100 }
+  });
+
+  const values = (response.data?.results ?? [])
+    .filter((entry: any) => entry.metadata?.scan_display)
+    .map((entry: any) =>
+      [entry.data, entry.template_detail?.units].filter(Boolean).join(' ')
+    )
+    .filter(Boolean);
+
+  if (values.length === 0) {
+    return undefined;
+  }
+
+  return values.join(' · ');
+}
+
 export default function Scan() {
   const [history, historyHandlers] = useListState<BarcodeScanItem>([]);
 
@@ -46,7 +71,13 @@ export default function Scan() {
   const fetchInstanceData = useCallback(async (item: BarcodeScanItem) => {
     const model_info = ModelInformationDict[item.model!];
 
-    return api
+    // Models which are unknown to the frontend (e.g. defined by a plugin)
+    // cannot be fetched here, as no API endpoint is known
+    if (!model_info?.api_endpoint) {
+      throw new Error(`Unsupported model type: ${item.model}`);
+    }
+
+    const instance = await api
       .get(apiUrl(model_info.api_endpoint, item.pk), {
         // Stock adjustment forms require location detail for each item
         params:
@@ -55,6 +86,15 @@ export default function Scan() {
             : undefined
       })
       .then((response) => response.data);
+
+    // Show the selected native parameters on the scan result (read-only)
+    if (item.model == ModelType.stockitem && instance?.part) {
+      instance.scan_display = await fetchScanDisplay(instance.part).catch(
+        () => undefined
+      );
+    }
+
+    return instance;
   }, []);
 
   // Fetch model instance based on scan item
@@ -64,16 +104,36 @@ export default function Scan() {
         return;
       }
 
-      // Prevent duplicates
-      if (history.find((i) => i.model == item.model && i.pk == item.pk)) {
+      // If the item is already in the history, refresh the existing row
+      // (e.g. the maintainer changed the selected scan display parameters)
+      const existing = history.find(
+        (entry) => entry.model == item.model && entry.pk == item.pk
+      );
+
+      if (existing) {
         hideNotification('duplicate-barcode');
 
         showNotification({
           id: 'duplicate-barcode',
           title: t`Duplicate`,
-          message: t`Item already scanned`,
-          color: 'orange'
+          message: t`Item already scanned - details refreshed`,
+          color: 'blue'
         });
+
+        fetchInstanceData(existing)
+          .then((instance) => {
+            historyHandlers.apply((entry) =>
+              entry.id === existing.id ? { ...entry, instance: instance } : entry
+            );
+          })
+          .catch((error) => {
+            showApiErrorMessage({
+              error: error,
+              title: t`API Error`,
+              message: t`Failed to fetch instance data`
+            });
+          });
+
         return;
       }
 
