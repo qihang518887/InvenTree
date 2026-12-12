@@ -50,7 +50,7 @@ import {
 import { InvenTreeTable } from '../../components/tables/InvenTreeTable';
 import OrderPartsWizard from '../../components/wizards/OrderPartsWizard';
 import { formatCurrency, formatPriceRange } from '../../defaults/formatters';
-import { useStockFields } from '../../forms/StockForms';
+import { refreshSerialNumbers, useStockFields } from '../../forms/StockForms';
 import { InvenTreeIcon } from '../../functions/icons';
 import { useCreateApiFormModal } from '../../hooks/UseForm';
 import { useStockAdjustActions } from '../../hooks/UseStockAdjustActions';
@@ -480,6 +480,7 @@ export function StockItemTable({
     table: table,
     modelType: ModelType.stockitem,
     successMessage: t`Stock item created`,
+    onFormSuccess: refreshSerialNumbers,
     keepOpenOption: true
   });
 

@@ -1730,6 +1730,9 @@ class StockItem(
         """
         notes = kwargs.get('notes', '')
 
+        if self.loaned_to_id or self.empty_returned_at or self.bottle_archived_at:
+            raise ValidationError(_('This bottle cannot be returned through a stock adjustment'))
+
         tracking_code = kwargs.get('tracking_code', StockHistoryCode.RETURNED_TO_STOCK)
 
         item = self
@@ -3270,16 +3273,21 @@ class StockItem(
             status: If provided, override the status (default = existing status)
             packaging: If provided, override the packaging (default = existing packaging)
         """
+        # Checkout may have changed a bottle since transfer validation read it.
+        if self.serial:
+            try:
+                self.refresh_from_db(from_queryset=StockItem.objects.select_for_update())
+            except StockItem.DoesNotExist:
+                return False
+        elif not self.lock_quantity():
+            return False
+
         if self.loaned_to_id or self.empty_returned_at:
             raise ValidationError(
                 _('Checked-out stock and returned empty bottles cannot be moved')
             )
 
         current_location = self.location
-
-        # Lock the database row, so concurrent adjustments are serialized
-        if not self.lock_quantity():
-            return False
 
         try:
             quantity = Decimal(kwargs.pop('quantity', self.quantity))

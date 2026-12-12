@@ -55,7 +55,7 @@ import {
 } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { useNavigate } from 'react-router';
-import { api } from '../App';
+import { api, queryClient } from '../App';
 import RemoveRowButton from '../components/buttons/RemoveRowButton';
 import {
   TableFieldExtraRow,
@@ -136,11 +136,12 @@ export function useStockFields({
     }
   });
 
+  const bottleWorkspace = globalSettings.isSet('STOCK_BOTTLE_WORKSPACE');
+  const serialPart = partInstance?.pk ?? partId;
   const serialGenerator = useSerialNumberGenerator({
-    modalId: modalId,
-    initialQuery: {
-      part: partId
-    }
+    modalId,
+    isEnabled: () => !!serialPart,
+    initialQuery: { part: serialPart }
   });
 
   // Update pricing when quantity changes
@@ -187,10 +188,6 @@ export function useStockFields({
           // Update the tracked part instance
           setPartInstance(record);
 
-          serialGenerator.update({
-            part: value
-          });
-
           batchGenerator.update({
             part: value
           });
@@ -219,7 +216,7 @@ export function useStockFields({
         }
       },
       supplier_part: {
-        hidden: partInstance?.purchaseable == false,
+        hidden: !globalSettings.isSet('STOCK_BOTTLE_WORKSPACE') && partInstance?.purchaseable == false,
         disabled: !!supplierPartId,
         value: supplierPart,
         onValueChange: (value) => {
@@ -272,8 +269,7 @@ export function useStockFields({
         description: t`Enter serial numbers for new stock (or leave blank)`,
         required: false,
         hidden: !create || !partInstance?.trackable,
-        placeholderAutofill: true,
-        placeholder: serialGenerator.result && `${serialGenerator.result}+`
+        ...serialInput(serialGenerator.result, bottleWorkspace)
       },
       serial: {
         placeholderAutofill: true,
@@ -379,10 +375,21 @@ export function useStockFields({
     purchasePrice,
     purchasePriceCurrency,
     serialGenerator.result,
+    quantity,
+    bottleWorkspace,
     batchGenerator.result,
     duplicateStockItem,
     create
   ]);
+}
+
+function serialInput(next: string | null, bottles: boolean) {
+  if (bottles) return { value: next ?? '' };
+  return { placeholderAutofill: true, placeholder: next ? `${next}+` : undefined };
+}
+
+export function refreshSerialNumbers() {
+  return queryClient.invalidateQueries({ queryKey: ['generator', 'serial_number'] });
 }
 
 /**
@@ -399,6 +406,7 @@ export function useCreateStockItem() {
     fields: fields,
     modalId: 'create-stock-item',
     title: t`Add Stock Item`,
+    onFormSuccess: refreshSerialNumbers,
     keepOpenOption: true
   });
 }
@@ -485,6 +493,7 @@ export function useStockItemSerializeFields({
   trackable: boolean;
   modalId: string;
 }): ApiFormFieldSet {
+  const bottles = useGlobalSettingsState((s) => s.isSet('STOCK_BOTTLE_WORKSPACE'));
   const serialGenerator = useSerialNumberGenerator({
     modalId: modalId,
     isEnabled: () => trackable,
@@ -496,13 +505,10 @@ export function useStockItemSerializeFields({
   return useMemo(() => {
     return {
       quantity: {},
-      serial_numbers: {
-        placeholder: serialGenerator.result && `${serialGenerator.result}+`,
-        placeholderAutofill: true
-      },
+      serial_numbers: serialInput(serialGenerator.result, bottles),
       destination: {}
     };
-  }, [serialGenerator.result]);
+  }, [serialGenerator.result, bottles]);
 }
 
 function DisassemblyLineRow({
@@ -1424,6 +1430,7 @@ function StockOperationsRow({
                 size='sm'
                 icon={<InvenTreeIcon icon='merge' />}
                 tooltip={t`Merge into existing stock`}
+                disabled={wholeBottle}
                 onClick={() =>
                   props.changeFn(rowId, 'merge', !props.item?.merge)
                 }
@@ -1514,12 +1521,8 @@ function stockTransferFields(
     items: {
       field_type: 'table',
       value: mapAdjustmentItems(items, mergeDefault).map((item) =>
-        bottleWorkspace
-          ? {
-              ...item,
-              quantity: isSerializedBottle(records[item.pk]) ? 1 : item.quantity,
-              merge: false
-            }
+        bottleWorkspace && isSerializedBottle(records[item.pk])
+          ? { ...item, quantity: 1, merge: false }
           : item
       ),
       modelRenderer: (row: TableFieldRowProps) => {
@@ -1532,7 +1535,7 @@ function stockTransferFields(
             changeStatus
             setMax
             wholeBottle={bottleWorkspace && isSerializedBottle(record)}
-            transferMerge={!bottleWorkspace}
+            transferMerge
             key={row.rowId}
             record={record}
           />

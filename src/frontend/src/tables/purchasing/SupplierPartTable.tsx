@@ -238,7 +238,7 @@ export function SupplierPartTable({
         key='add-supplier-part'
         tooltip={t`Add supplier part`}
         onClick={() => addSupplierPart.open()}
-        hidden={!user.hasAddRole(UserRoles.purchase_order)}
+        hidden={!user.hasAddPermission(ModelType.supplierpart)}
       />,
       <ActionButton
         key='import-part'
@@ -336,21 +336,21 @@ export function SupplierPartTable({
     (record: any): RowAction[] => {
       return [
         RowEditAction({
-          hidden: !user.hasChangeRole(UserRoles.purchase_order),
+          hidden: !user.hasChangePermission(ModelType.supplierpart),
           onClick: () => {
             setSelectedSupplierPart(record);
             editSupplierPart.open();
           }
         }),
         RowDuplicateAction({
-          hidden: !user.hasAddRole(UserRoles.purchase_order),
+          hidden: !user.hasAddPermission(ModelType.supplierpart),
           onClick: () => {
             setSelectedSupplierPart(record);
             duplicateSupplierPart.open();
           }
         }),
         RowDeleteAction({
-          hidden: !user.hasDeleteRole(UserRoles.purchase_order),
+          hidden: !user.hasDeletePermission(ModelType.supplierpart),
           onClick: () => {
             setSelectedSupplierPart(record);
             deleteSupplierPart.open();

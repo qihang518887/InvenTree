@@ -3,6 +3,7 @@
 import secrets
 import string
 
+from django.conf import settings
 from django.contrib.auth.models import Group, Permission, User
 from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
@@ -139,7 +140,10 @@ def generate_permission_dict(permissions) -> dict:
     perms = {}
 
     for permission in permissions:
-        perm, model = permission.codename.split('_')
+        perm, _, model = permission.codename.partition('_')
+        # Custom capabilities are not CRUD actions on models.
+        if not model or perm not in RULESET_PERMISSIONS:
+            continue
 
         if model not in perms:
             perms[model] = []
@@ -241,7 +245,8 @@ class UserSerializer(InvenTreeModelSerializer):
     )
 
     email = serializers.EmailField(
-        label=_('Email'), help_text=_('Email address of the user'), allow_blank=True
+        label=_('Email'), help_text=_('Email address of the user'), allow_blank=True,
+        required=not settings.STOCKROOM_PROFILE,
     )
 
 
@@ -623,8 +628,17 @@ class UserCreateSerializer(ExtendedUserSerializer):
         # Prevent creation of users with superuser or staff permissions
         read_only_fields = ['groups', 'is_staff', 'is_superuser']
 
+    def get_fields(self):
+        fields = super().get_fields()
+        if settings.STOCKROOM_PROFILE:
+            fields['password'] = serializers.CharField(
+                write_only=True, required=False, allow_blank=True,
+                trim_whitespace=False, style={'input_type': 'password'},
+            )
+        return fields
+
     def validate(self, attrs):
-        """Expanded valiadation for auth."""
+        """Expanded validation for auth."""
         user = self.context['request'].user
 
         # Check that the user trying to create a new user is a superuser
@@ -634,6 +648,20 @@ class UserCreateSerializer(ExtendedUserSerializer):
             )
 
         # Note: duplicate email addresses are rejected by ExtendedUserSerializer.validate_email
+
+        if settings.STOCKROOM_PROFILE:
+            from django.contrib.auth.password_validation import validate_password
+
+            if attrs.get('password'):
+                validate_password(
+                    attrs['password'],
+                    User(username=attrs['username'], email=attrs.get('email', '')),
+                )
+                return super().validate(attrs)
+            if not attrs.get('email'):
+                raise serializers.ValidationError({'password': _('This field is required.')})
+            attrs.pop('password', None)
+            return super().validate(attrs)
 
         # Generate a random password
         password = make_random_password(length=14)
@@ -652,7 +680,11 @@ class UserCreateSerializer(ExtendedUserSerializer):
         # Extract the groups to assign to the new user
         groups = validated_data.pop('group_ids', None)
 
-        instance = super().create(validated_data)
+        instance = (
+            User.objects.create_user(**validated_data)
+            if settings.STOCKROOM_PROFILE
+            else super().create(validated_data)
+        )
 
         if groups is not None:
             instance.groups.set(groups)
@@ -662,6 +694,10 @@ class UserCreateSerializer(ExtendedUserSerializer):
             EmailAddress.objects.create(
                 user=instance, email=instance.email, primary=True, verified=False
             )
+
+        # A password-provisioned account does not need an email invitation.
+        if settings.STOCKROOM_PROFILE and 'password' in validated_data:
+            return instance
 
         # Make sure the user cannot login until they have set a password
         instance.set_unusable_password()

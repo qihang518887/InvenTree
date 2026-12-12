@@ -1117,6 +1117,39 @@ class ParameterAPITests(InvenTreeAPITestCase):
 class AttachmentAPITests(InvenTreeAPITestCase):
     """Tests for the Attachment API."""
 
+    def test_specification_sds(self):
+        """The SDS view selects explicitly tagged native attachments of one part."""
+        from part.models import Part
+
+        self.assignRole('part.change')
+        spec = Part.objects.create(name='SDS test specification')
+        other = Part.objects.create(name='Other specification')
+        url = reverse('api-attachment-list')
+        for owner, tagged in [(spec, True), (spec, False), (other, True)]:
+            data = {
+                'model_type': 'part', 'model_id': owner.pk,
+                'attachment': ContentFile(b'test', name='supplier_sds.txt'),
+            }
+            if tagged:
+                data['tags'] = '["SDS"]'
+            self.post(f'{url}?tags=true', data=data, format='multipart', expected_code=201)
+
+        params = {'model_type': 'part', 'model_id': spec.pk}
+        records = self.get(url, data={**params, 'tags': True}).data
+        self.assertEqual(len(records), 2)
+        sds = next(row for row in records if row['tags'] == ['SDS'])
+        ordinary = next(row for row in records if not row['tags'])
+        query = {**params, 'tag_name': 'SDS'}
+        self.assertEqual([row['pk'] for row in self.get(url, data=query).data], [sds['pk']])
+
+        # An existing attachment can be designated and un-designated without re-uploading it.
+        detail = reverse('api-attachment-detail', kwargs={'pk': ordinary['pk']})
+        for tags, expected_count in [(['supplier', 'SDS'], 2), (['supplier'], 1)]:
+            response = self.patch(f'{detail}?tags=true', data={'tags': tags}, expected_code=200)
+            self.assertEqual(response.data['attachment'], ordinary['attachment'])
+            self.assertCountEqual(response.data['tags'], tags)
+            self.assertEqual(len(self.get(url, data=query).data), expected_count)
+
     def test_attachments(self):
         """Test API functionality for attachments."""
         from common.models import Attachment

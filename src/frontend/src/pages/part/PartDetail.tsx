@@ -47,6 +47,7 @@ import { getDetailUrl } from '@lib/functions/Navigation';
 import type { StockOperationProps } from '@lib/types/Forms';
 import type { PanelType } from '@lib/types/Panel';
 import AdminButton from '../../components/buttons/AdminButton';
+import { sdsPanel } from '../../components/panels/SdsPanel';
 import StarredToggleButton from '../../components/buttons/StarredToggleButton';
 import DetailsBadge from '../../components/details/DetailsBadge';
 import { Thumbnail } from '../../components/images/Thumbnail';
@@ -294,6 +295,7 @@ export default function PartDetail() {
           />
         )
       },
+      sdsPanel(part.pk, globalSettings.isSet('STOCK_BOTTLE_WORKSPACE') && part.trackable),
       {
         name: 'stock',
         label: t`Stock`,
@@ -371,8 +373,9 @@ export default function PartDetail() {
         name: 'suppliers',
         label: t`Suppliers`,
         icon: <IconBuilding />,
-        hidden:
-          !part.purchaseable || !user.hasViewVisible(UserRoles.purchase_order),
+        hidden: globalSettings.isSet('STOCK_BOTTLE_WORKSPACE')
+          ? !user.hasViewPermission(ModelType.supplierpart) && !user.hasViewPermission(ModelType.manufacturerpart)
+          : !part.purchaseable || !user.hasViewVisible(UserRoles.purchase_order),
 
         content: part.pk ? (
           <PartSupplierDetail partId={part.pk} />

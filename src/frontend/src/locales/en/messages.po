@@ -15168,8 +15168,17 @@ msgstr "Stock item returned"
 msgid "Stock item checked out"
 msgstr "Stock item checked out"
 
-msgid "Return this item to its original location?"
-msgstr "Return this item to its original location?"
+msgid "Change Return Location"
+msgstr "Change Return Location"
+
+msgid "Only the return location changes. The bottle remains checked out."
+msgstr "Only the return location changes. The bottle remains checked out."
+
+msgid "Return location updated"
+msgstr "Return location updated"
+
+msgid "Return this bottle to its expected return location?"
+msgstr "Return this bottle to its expected return location?"
 
 msgid "Check out this bottle?"
 msgstr "Check out this bottle?"
@@ -15233,3 +15242,126 @@ msgstr "No matching bottles"
 
 msgid "This item is on loan"
 msgstr "This item is on loan"
+
+msgid "Archive"
+msgstr "Archive"
+
+msgid "Assign Project Code"
+msgstr "Assign Project Code"
+
+msgid "Could not load the class summary"
+msgstr "Could not load the class summary"
+
+msgid "Failed to update the scan display"
+msgstr "Failed to update the scan display"
+
+msgid "If stock has already been allocated for these build outputs, this may result in over-allocation."
+msgstr "If stock has already been allocated for these build outputs, this may result in over-allocation."
+
+msgid "In Warehouse"
+msgstr "In Warehouse"
+
+msgid "Item already scanned - details refreshed"
+msgstr "Item already scanned - details refreshed"
+
+msgid "Log off and sign in again, then enter a code from your authenticator app."
+msgstr "Log off and sign in again, then enter a code from your authenticator app."
+
+msgid "Multi-factor authentication is already set up"
+msgstr "Multi-factor authentication is already set up"
+
+msgid "Regional Locale"
+msgstr "Regional Locale"
+
+msgid "Same Class Stock"
+msgstr "Same Class Stock"
+
+msgid "Same class total"
+msgstr "Same class total"
+
+msgid "Scan Display"
+msgstr "Scan Display"
+
+msgid "Scope: this location and its sublocations. The warehouse column counts bottles held anywhere."
+msgstr "Scope: this location and its sublocations. The warehouse column counts bottles held anywhere."
+
+msgid "Select project code for received items"
+msgstr "Select project code for received items"
+
+msgid "Show on scan"
+msgstr "Show on scan"
+
+msgid "Show stock items with an assigned project code"
+msgstr "Show stock items with an assigned project code"
+
+msgid "System default"
+msgstr "System default"
+
+msgid "The authenticator registration could not be started."
+msgstr "The authenticator registration could not be started."
+
+msgid "Total"
+msgstr "Total"
+
+msgid "Untracked stock will be automatically allocated to this build order for the completed quantity."
+msgstr "Untracked stock will be automatically allocated to this build order for the completed quantity."
+
+msgid "Whole warehouse: packaging specifications of the same template are merged."
+msgstr "Whole warehouse: packaging specifications of the same template are merged."
+
+msgid "Your account already has an authenticator app registered, but this session has not been verified with it."
+msgstr "Your account already has an authenticator app registered, but this session has not been verified with it."
+
+msgid "Download SDS"
+msgstr "Download SDS"
+
+msgid "Mark as SDS"
+msgstr "Mark as SDS"
+
+msgid "No SDS available"
+msgstr "No SDS available"
+
+msgid "Remove SDS designation"
+msgstr "Remove SDS designation"
+
+msgid "SDS"
+msgstr "SDS"
+
+msgid "SDS (Safety Data Sheet)"
+msgstr "SDS (Safety Data Sheet)"
+
+msgid "SDS designation update failed"
+msgstr "SDS designation update failed"
+
+msgid "SDS upload failed"
+msgstr "SDS upload failed"
+
+msgid "SDS uploaded"
+msgstr "SDS uploaded"
+
+msgid "Shared by all bottles of this specification."
+msgstr "Shared by all bottles of this specification."
+
+msgid "Stockroom borrower"
+msgstr "Stockroom borrower"
+
+msgid "Stockroom maintainer"
+msgstr "Stockroom maintainer"
+
+msgid "Stockroom members"
+msgstr "Stockroom members"
+
+msgid "Stockroom reader"
+msgstr "Stockroom reader"
+
+msgid "Upload SDS"
+msgstr "Upload SDS"
+
+msgid "View SDS"
+msgstr "View SDS"
+
+msgid "Keep form open"
+msgstr "Keep form open"
+
+msgid "Keep form open after submitting"
+msgstr "Keep form open after submitting"

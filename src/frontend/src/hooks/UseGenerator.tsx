@@ -30,9 +30,6 @@ export type GeneratorState = {
 export function useGenerator(props: GeneratorProps): GeneratorState {
   const modalState = useModalState();
 
-  // Track the result
-  const [result, setResult] = useState<any>(null);
-
   // Track the generator query
   const [query, setQuery] = useState<Record<string, any>>({});
 
@@ -73,8 +70,8 @@ export function useGenerator(props: GeneratorProps): GeneratorState {
   );
 
   // API query handler
-  useQuery({
-    enabled: true,
+  const generated = useQuery({
+    enabled: isEnabled(),
     queryKey: [
       'generator',
       props.key,
@@ -99,20 +96,12 @@ export function useGenerator(props: GeneratorProps): GeneratorState {
         ...debouncedQuery
       };
 
-      if (!isEnabled()) {
-        setResult(null);
-        return null;
-      }
-
       return api
         .post(apiUrl(props.endpoint), generatorQuery)
         .then((response) => {
           const value = response?.data[props.key];
-          setResult(value);
-
           props.onGenerate?.(value);
-
-          return response;
+          return value ?? null;
         });
     }
   });
@@ -120,7 +109,7 @@ export function useGenerator(props: GeneratorProps): GeneratorState {
   return {
     query,
     update,
-    result
+    result: isEnabled() && !generated.isFetching ? generated.data : null
   };
 }
 

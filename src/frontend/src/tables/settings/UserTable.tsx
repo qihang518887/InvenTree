@@ -45,6 +45,7 @@ import {
   useDeleteApiFormModal
 } from '../../hooks/UseForm';
 import { useInstance } from '../../hooks/UseInstance';
+import { useServerApiState } from '../../states/ServerApiState';
 import { useUserState } from '../../states/UserState';
 import type { GroupDetailI } from './GroupTable';
 
@@ -466,6 +467,9 @@ export function userFields(table?: TableState): ApiFormModalProps {
     fields: {
       username: {},
       email: {},
+      ...(useServerApiState.getState().server?.settings?.stockroom_profile
+        ? { password: { field_type: 'password' as const, required: false } }
+        : {}),
       first_name: {},
       last_name: {}
     },

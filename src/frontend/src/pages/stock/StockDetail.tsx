@@ -28,6 +28,7 @@ import type { PanelType } from '@lib/types/Panel';
 import { notifications } from '@mantine/notifications';
 import { useBarcodeScanDialog } from '../../components/barcodes/BarcodeScanDialog';
 import AdminButton from '../../components/buttons/AdminButton';
+import { sdsPanel } from '../../components/panels/SdsPanel';
 import DetailsBadge from '../../components/details/DetailsBadge';
 import {
   ActionDropdown,
@@ -101,6 +102,7 @@ export default function StockDetail() {
     params: {
       part_detail: true,
       location_detail: true,
+      loan_return_location_detail: true,
       borrower_name: true,
       path_detail: true,
       tags: true
@@ -182,7 +184,6 @@ export default function StockDetail() {
   }, [trackedBomItemQuery, stockitem]);
 
   const stockPanels: PanelType[] = useMemo(() => {
-    const bottleLocation = stockitem.loan_return_location ?? stockitem.location;
     return [
       {
         name: 'details',
@@ -197,11 +198,12 @@ export default function StockDetail() {
           />
         )
       },
+      sdsPanel(stockitem.part, isBottle && user.hasViewRole(UserRoles.part)),
       {
         name: 'bottle-summary',
         label: t`Same Class Stock`,
         icon: <IconListDetails />,
-        hidden: !bottleLocation || !isBottle || !stockitem.part,
+        hidden: !isBottle || !stockitem.part,
         content: (
           <BottleClassSummary key={stockitem.part} partId={stockitem.part} />
         )
@@ -473,10 +475,23 @@ export default function StockDetail() {
     preFormContent: (
       <StylishText>
         {isMyLoan
-          ? t`Return this item to its original location?`
+          ? <>{t`Return this bottle to its expected return location?`} {stockitem.loan_return_location_detail?.pathstring}</>
           : t`Check out this bottle?`}
       </StylishText>
     ),
+    onFormSuccess: refreshInstance
+  });
+
+  const changeReturnLocation = useCreateApiFormModal({
+    url: ApiEndpoints.stock_loan_return_location,
+    pk: stockitem.pk,
+    title: t`Change Return Location`,
+    submitText: t`Change Return Location`,
+    fields: { location: { label: t`Return Location`, filters: { structural: false } } },
+    preFormContent: (
+      <StylishText>{t`Only the return location changes. The bottle remains checked out.`}</StylishText>
+    ),
+    successMessage: t`Return location updated`,
     onFormSuccess: refreshInstance
   });
 
@@ -530,7 +545,7 @@ export default function StockDetail() {
     formProps: stockOperationProps,
     delete: false,
     changeBatch: false,
-    count: !isBottle && !bottleWorkflow,
+    count: !bottleWorkflow,
     transfer: !stockitem.loaned_to && !stockitem.empty_returned_at,
     add: !bottleWorkflow && !stockitem.serial,
     remove: !bottleWorkflow && !stockitem.serial,
@@ -642,6 +657,12 @@ export default function StockDetail() {
         actions={[
           ...stockAdjustActions.menuActions,
           {
+            name: t`Change Return Location`,
+            icon: <InvenTreeIcon icon='transfer' />,
+            hidden: !isBottle || !stockitem.loaned_to || !user.hasChangeRole(UserRoles.stock),
+            onClick: changeReturnLocation.open
+          },
+          {
             name: loanAction,
             icon: <InvenTreeIcon icon='transfer' />,
             hidden:
@@ -692,7 +713,6 @@ export default function StockDetail() {
             name: t`Disassemble`,
             tooltip: t`Disassemble this stock item into its component parts`,
             hidden:
-              bottleWorkspace ||
               !user.hasAddRole(UserRoles.stock) ||
               !stockitem.in_stock ||
               stockitem.part_detail?.assembly != true,
@@ -754,6 +774,7 @@ export default function StockDetail() {
     bottleWorkspace,
     purchasingVisible,
     stockLoan.open,
+    changeReturnLocation.open,
     openBottle.open,
     exhaustBottle.open,
     isBottle,
@@ -765,7 +786,6 @@ export default function StockDetail() {
   const stockBadges: ReactNode[] = useMemo(() => {
     const quantity: number = stockitem?.quantity ?? 0;
     const allocated: number = stockitem?.allocated ?? 0;
-    const showQuantity = !stockitem.serial && !(bottleWorkspace && bottleWorkflow);
 
     let available = quantity - allocated;
     available = Math.max(0, available);
@@ -807,7 +827,7 @@ export default function StockDetail() {
             color='blue'
             label={`${t`Quantity`}: ${formatDecimal(stockitem.quantity)}`}
             tooltip={t`Total quantity of this stock item`}
-            visible={showQuantity}
+            visible={!stockitem.serial}
             key='quantity'
           />,
           <DetailsBadge
@@ -816,7 +836,7 @@ export default function StockDetail() {
             tooltip={t`Quantity which is not allocated to orders`}
             visible={
               stockitem.in_stock &&
-              showQuantity &&
+              !stockitem.serial &&
               available != stockitem.quantity
             }
             key='available'
@@ -880,7 +900,7 @@ export default function StockDetail() {
             key='unavailable'
           />
         ];
-  }, [stockitem, instanceQuery, enableExpiry, bottleWorkflow, bottleWorkspace]);
+  }, [stockitem, instanceQuery, enableExpiry]);
 
   return (
     <>
@@ -938,6 +958,7 @@ export default function StockDetail() {
         </Stack>
       </InstanceDetail>
       {stockLoan.modal}
+      {changeReturnLocation.modal}
       {openBottle.modal}
       {exhaustBottle.modal}
       {archiveBottle.modal}

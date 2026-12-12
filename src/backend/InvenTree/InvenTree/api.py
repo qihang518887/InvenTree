@@ -240,6 +240,7 @@ class InfoApiSerializer(serializers.Serializer):
         sso_registration = serializers.BooleanField()
         registration_enabled = serializers.BooleanField()
         password_forgotten_enabled = serializers.BooleanField()
+        stockroom_profile = serializers.BooleanField()
 
     class CustomizeSerializer(serializers.Serializer):
         """Serializer for customize field."""
@@ -363,6 +364,7 @@ class InfoView(APIView):
                 'sso_enabled': get_global_setting('LOGIN_ENABLE_SSO'),
                 'sso_registration': registration_enabled('LOGIN_ENABLE_SSO_REG'),
                 'registration_enabled': registration_enabled('LOGIN_ENABLE_REG'),
+                'stockroom_profile': settings.STOCKROOM_PROFILE,
                 'password_forgotten_enabled': get_global_setting(
                     'LOGIN_ENABLE_PWD_FORGOT'
                 ),

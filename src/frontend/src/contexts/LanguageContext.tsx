@@ -1,10 +1,9 @@
 import { i18n } from '@lingui/core';
 import { I18nProvider } from '@lingui/react';
 import { LoadingOverlay, Text } from '@mantine/core';
-import { type JSX, useEffect, useRef, useState } from 'react';
+import { type JSX, useEffect, useState } from 'react';
 
 import { useStoredTableState } from '@lib/states/StoredTableState';
-import { useShallow } from 'zustand/react/shallow';
 import { api } from '../App';
 import { markLocaleReady } from '../functions/localeReady';
 import { useLocalState } from '../states/LocalState';
@@ -64,103 +63,31 @@ export const getSupportedLanguages = (): Record<string, string> => {
 export function LanguageContext({
   children
 }: Readonly<{ children: JSX.Element }>) {
-  const [language] = useLocalState(useShallow((state) => [state.language]));
-  const [server] = useServerApiState(useShallow((state) => [state.server]));
-
-  const [activeLocale, setActiveLocale] = useState<string | null>(null);
-
-  useEffect(() => {
-    // Update the locale based on prioritization:
-    // 1. Locally selected locale
-    // 2. Server default locale
-    // 3. English (fallback)
-
-    let locale: string | null = activeLocale;
-
-    if (!!language) {
-      locale = language;
-    } else if (!!server.default_locale) {
-      locale = server.default_locale;
-    } else {
-      locale = defaultLocale;
-    }
-
-    if (locale != activeLocale) {
-      setActiveLocale(locale);
-      activateLocale(locale);
-    }
-  }, [activeLocale, language, server.default_locale, defaultLocale]);
-
-  const [loadedState, setLoadedState] = useState<
-    'loading' | 'loaded' | 'error'
-  >('loading');
-  const isMounted = useRef(true);
+  const language = useLocalState((state) => state.language);
+  const serverDefault = useServerApiState((state) => state.server.default_locale);
+  const locale = language || serverDefault || defaultLocale;
+  const [loadedState, setLoadedState] = useState<'loading' | 'loaded' | 'error'>('loading');
 
   useEffect(() => {
-    isMounted.current = true;
-
-    let lang: string = language || defaultLocale;
-
-    // Ensure that the selected language is supported
-    if (!Object.keys(getSupportedLanguages()).includes(lang)) {
-      lang = defaultLocale;
-    }
-
-    activateLocale(lang)
-      .then(() => {
-        if (isMounted.current) setLoadedState('loaded');
-
-        /*
-         * Configure the default Accept-Language header for all requests.
-         * - Locally selected locale
-         * - Server default locale
-         * - en-us (backup)
-         */
-        const locales: (string | undefined)[] = [];
-
-        if (!!lang && lang != 'pseudo-LOCALE') {
-          locales.push(lang);
-        }
-
-        if (!!server.default_locale) {
-          locales.push(server.default_locale);
-        }
-
-        if (locales.indexOf('en-us') < 0) {
-          locales.push('en-us');
-        }
-
-        // Ensure that the locales are properly formatted
-        const new_locales = locales
-          .map((locale) => locale?.replaceAll('_', '-').toLowerCase())
-          .join(', ');
-
-        if (new_locales == api.defaults.headers.common['Accept-Language']) {
-          return;
-        }
-
-        // Update default Accept-Language headers
-        api.defaults.headers.common['Accept-Language'] = new_locales;
-
-        // Reload server state (and refresh status codes). Forced: the
-        // Accept-Language header actually changed (initial set, or a real
-        // locale change), so this must not be skipped by the "already
-        // fetched" guard even if another caller already fetched once.
+    let active = true;
+    activateLocale(locale, () => active).then(() => {
+      if (!active) return;
+      const locales = [locale, serverDefault, 'en-us']
+        .filter((code): code is string => !!code && code !== 'pseudo-LOCALE')
+        .map((code) => code.replaceAll('_', '-').toLowerCase());
+      const header = [...new Set(locales)].join(', ');
+      if (api.defaults.headers.common['Accept-Language'] !== header) {
+        api.defaults.headers.common['Accept-Language'] = header;
         fetchGlobalStates(true);
-
-        // Clear out cached table column names
         useStoredTableState.getState().clearTableColumnNames();
-      })
-      /* istanbul ignore next */
-      .catch((err) => {
-        console.error('ERR: Failed loading translations', err);
-        if (isMounted.current) setLoadedState('error');
-      });
-
-    return () => {
-      isMounted.current = false;
-    };
-  }, [language]);
+      }
+      setLoadedState('loaded');
+    }).catch((error) => {
+      console.error('Failed to load translations', error);
+      if (active) setLoadedState('error');
+    });
+    return () => { active = false; };
+  }, [locale, serverDefault]);
 
   if (loadedState === 'loading') {
     return <LoadingOverlay visible={true} />;
@@ -181,7 +108,6 @@ export function LanguageContext({
   return <I18nProvider i18n={i18n}>{children}</I18nProvider>;
 }
 
-// This function is used to determine the locale to activate based on the prioritization rules.
 export function getPriorityLocale(): string {
   const serverDefault = useServerApiState.getState().server.default_locale;
   const userDefault = useLocalState.getState().language;
@@ -189,19 +115,18 @@ export function getPriorityLocale(): string {
   return userDefault || serverDefault || defaultLocale;
 }
 
-export async function activateLocale(locale: string | null) {
-  if (!locale) {
-    locale = getPriorityLocale();
-  }
-
-  const localeDir = locale.split('-')[0]; // Extract the base locale (e.g., 'en' from 'en-US')
-
-  try {
-    const { messages } = await import(`../locales/${localeDir}/messages.ts`);
-    i18n.load(locale, messages);
-    i18n.activate(locale);
-    markLocaleReady();
-  } catch (err) {
-    console.error(`Failed to load locale ${locale}:`, err);
-  }
+export async function activateLocale(
+  locale: string | null,
+  isCurrent = () => true
+) {
+  const requested = (locale || getPriorityLocale()).replaceAll('-', '_').toLowerCase();
+  const supported = Object.keys(getSupportedLanguages());
+  const localeDir = supported.find((key) => key.toLowerCase() === requested)
+    ?? supported.find((key) => key === requested.split('_')[0])
+    ?? defaultLocale;
+  const { messages } = await import(`../locales/${localeDir}/messages.ts`);
+  if (!isCurrent()) return;
+  i18n.load(localeDir, messages);
+  i18n.activate(localeDir);
+  markLocaleReady();
 }

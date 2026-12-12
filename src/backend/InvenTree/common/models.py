@@ -2216,7 +2216,8 @@ class Attachment(InvenTreeAuditMixin, InvenTreeTagsMixin, InvenTreeMetadataModel
             raise ValidationError(_('A file with this name already exists'))
 
         # Create a new file with the new name, and delete the old file
-        new_path = default_storage.save(new_path, self.attachment.file)
+        with self.attachment.open('rb') as source:
+            new_path = default_storage.save(new_path, source)
 
         # Ensure that the new file exists
         if not default_storage.exists(new_path):  # pragma: no cover

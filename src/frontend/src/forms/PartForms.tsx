@@ -34,7 +34,10 @@ export function usePartFields({
   // Set the initial state for the tracked fields based on the global settings
   useEffect(() => {
     setVirtual(globalSettings.isSet('PART_VIRTUAL'));
-    setPurchaseable(globalSettings.isSet('PART_PURCHASEABLE'));
+    setPurchaseable(
+      (create && globalSettings.isSet('STOCK_BOTTLE_WORKSPACE')) ||
+        globalSettings.isSet('PART_PURCHASEABLE')
+    );
   }, [partId, create]);
 
   return useMemo(() => {

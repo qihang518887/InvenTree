@@ -37,8 +37,10 @@ import { useServerApiState } from '../../../../states/ServerApiState';
 import { useUserState } from '../../../../states/UserState';
 import { ApiTokenTable } from '../../../../tables/settings/ApiTokenTable';
 import MFASettings from './MFASettings';
+import { StockroomMembers } from './StockroomMembers';
 
 export function SecurityContent() {
+  const stockroom = useServerApiState((state) => state.server?.settings?.stockroom_profile);
   const [auth_config, sso_enabled] = useServerApiState(
     useShallow((state) => [state.auth_config, state.sso_enabled])
   );
@@ -47,6 +49,7 @@ export function SecurityContent() {
 
   return (
     <Stack>
+      {stockroom && <StockroomMembers />}
       <Accordion multiple defaultValue={['email']}>
         <Accordion.Item value='email'>
           <Accordion.Control>

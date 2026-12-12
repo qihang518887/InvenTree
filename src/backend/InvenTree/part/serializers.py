@@ -985,6 +985,9 @@ class PartSerializer(
                     _('The IPN of an existing part cannot be changed')
                 )
 
+        elif value and get_global_setting('STOCK_BOTTLE_WORKSPACE'):
+            value = value.replace('-', '_')
+
         return value
 
     def validate_existing_image(self, img):

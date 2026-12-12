@@ -11,7 +11,7 @@ SYSTEM_SETTINGS: dict[str, InvenTreeSettingsKeyType] = {
     'STOCK_BOTTLE_WORKSPACE': {
         'name': _('Bottle Stockroom Interface'),
         'description': _(
-            'Hide stock merging, customer assignment, generic returns, and disassembly in the stockroom interface'
+            'Enable bottle numbering, loan actions, and bottle inventory summaries'
         ),
         'default': False,
         'validator': bool,

@@ -1,5 +1,6 @@
 """Generator functions for the stock app."""
 
+import re
 from inspect import signature
 from typing import Optional
 
@@ -93,6 +94,15 @@ def generate_batch_code(**kwargs):
     return batch.strip()[:BATCH_CODE_MAX_LENGTH]
 
 
+def bottle_serial_input(part, serials, quantity):
+    """Expand a bottle starting number with native batch syntax only for a batch."""
+    if quantity > 1 and part.IPN and common.models.InvenTreeSetting.get_setting('STOCK_BOTTLE_WORKSPACE'):
+        prefix = re.escape(part.IPN.replace('-', '_'))
+        if re.fullmatch(rf'{prefix}_[0-9]+', str(serials)):
+            return f'{serials}+'
+    return serials
+
+
 def generate_serial_number(part=None, quantity=1, **kwargs) -> Optional[str]:
     """Generate a default 'serial number' for a new StockItem."""
     quantity = quantity or 1
@@ -111,14 +121,15 @@ def generate_serial_number(part=None, quantity=1, **kwargs) -> Optional[str]:
 
     # If we are here, no plugins were available to generate a serial number
     # In this case, we will generate a simple serial number based on the provided part
-    sn = part.get_latest_serial_number()
+    sn = part.get_next_serial_number()
 
     serials = []
 
     # Generate the required quantity of serial numbers
     # Note that this call gets passed through to the plugin system
     while quantity > 0:
-        sn = InvenTree.helpers.increment_serial_number(sn, part=part)
+        if serials:
+            sn = InvenTree.helpers.increment_serial_number(sn, part=part)
 
         # Exit if an empty or duplicated serial is generated
         if not sn or sn in serials:

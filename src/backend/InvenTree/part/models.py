@@ -906,6 +906,11 @@ class Part(
 
         serial = str(serial).strip()
 
+        if serial.endswith('+') and not getattr(stock_item, 'pk', None) and get_global_setting('STOCK_BOTTLE_WORKSPACE'):
+            if raise_error:
+                raise ValidationError(_('Invalid serial number'))
+            return False
+
         if not InvenTree.ready.isReadOnlyCommand():
             # First, throw the serial number against each of the loaded validation plugins
             for plugin in registry.with_mixin(PluginMixinEnum.VALIDATION):
@@ -1062,6 +1067,17 @@ class Part(
 
     def get_next_serial_number(self):
         """Return the 'next' serial number in sequence."""
+        if self.trackable and self.IPN and get_global_setting('STOCK_BOTTLE_WORKSPACE'):
+            # Count the legacy separator (and the old leaked '+' marker) without
+            # rewriting existing labels. Archived bottles remain in this queryset.
+            prefix = self.IPN.replace('-', '_')
+            pattern = re.compile(rf'(?:{re.escape(self.IPN)}|{re.escape(prefix)})[-_]([0-9]+)\+?')
+            serials = StockModels.StockItem.objects.filter(part=self).exclude(
+                serial__isnull=True
+            ).values_list('serial', flat=True)
+            highest = max((int(m[1]) for sn in serials.iterator() if (m := pattern.fullmatch(sn))), default=0)
+            return f'{prefix}_{highest + 1:04d}'
+
         sn = self.get_latest_serial_number()
 
         return InvenTree.helpers.increment_serial_number(sn, self)

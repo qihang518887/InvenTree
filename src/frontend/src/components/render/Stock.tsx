@@ -111,6 +111,12 @@ export function RenderStockItem(
       {showLocation && location?.name && (
         <InlineSecondaryBadge title={t`Location`} text={location.name} />
       )}
+      {showLocation && instance.loaned_to && instance.loan_return_location_detail && (
+        <InlineSecondaryBadge
+          title={t`Return Location`}
+          text={instance.loan_return_location_detail.pathstring}
+        />
+      )}
       {instance.batch && (
         <InlineSecondaryBadge title={t`Batch`} text={instance.batch} />
       )}
@@ -142,11 +148,9 @@ export function RenderStockItem(
   );
 
   // Show the selected scan parameters (if provided by the caller)
-  const primary = instance.scan_display
-    ? [instance.part_detail?.name, instance.scan_display]
-        .filter(Boolean)
-        .join(' · ')
-    : instance.part_detail?.full_name;
+  const primary = [instance.part_detail?.full_name, instance.scan_display]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <RenderInlineModel

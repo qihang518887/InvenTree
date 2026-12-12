@@ -4,7 +4,8 @@ param(
     [ValidateRange(1024, 65535)]
     [int]$Port = 8000,
     [string]$NodePath,
-    [switch]$CreateAdmin
+    [switch]$CreateAdmin,
+    [ipaddress]$LanAddress
 )
 
 $ErrorActionPreference = 'Stop'
@@ -17,7 +18,9 @@ $manage = Join-Path $root 'src/backend/InvenTree/manage.py'
 $lingui = Join-Path $frontend 'node_modules/@lingui/cli/dist/lingui.js'
 $vite = Join-Path $frontend 'node_modules/vite/bin/vite.js'
 $database = Join-Path $instance 'db.sqlite3'
-$url = "http://127.0.0.1:$Port"
+$bindAddress = if ($LanAddress) { '0.0.0.0' } else { '127.0.0.1' }
+$siteAddress = if ($LanAddress) { $LanAddress.IPAddressToString } else { '127.0.0.1' }
+$url = "http://${siteAddress}:$Port"
 
 if (!$NodePath) {
     $node = Get-Command node.exe -CommandType Application -ErrorAction SilentlyContinue
@@ -54,7 +57,9 @@ $settings = @{
     INVENTREE_BACKUP_DIR = (Join-Path $instance 'backup')
     INVENTREE_SECRET_KEY_FILE = (Join-Path $instance 'secret_key.txt')
     INVENTREE_PLUGIN_FILE = (Join-Path $instance 'plugins.txt')
-    INVENTREE_EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+    INVENTREE_STOCKROOM = 'True'
+    INVENTREE_LANGUAGE = 'zh-hans'
+    INVENTREE_STOCKROOM_INITIAL_PASSWORD = $null
     TEMP = (Join-Path $instance 'tmp')
     TMP = (Join-Path $instance 'tmp')
     SQLITE_TMPDIR = (Join-Path $instance 'tmp')
@@ -77,7 +82,9 @@ try {
         Set-Content -LiteralPath $env:INVENTREE_CONFIG_FILE -Value '{}' -Encoding ASCII
     }
 
+    $pending = Join-Path $instance 'stockroom-init.pending'
     if (!(Test-Path -LiteralPath $database)) {
+        New-Item -Path $pending -ItemType File -Force | Out-Null
         $source = Join-Path $sample 'db.sqlite3'
         $sampleMedia = Join-Path $sample 'media'
         if (!(Test-Path -LiteralPath $source -PathType Leaf) -or !(Test-Path -LiteralPath $sampleMedia -PathType Container)) {
@@ -87,6 +94,7 @@ try {
         Invoke-Checked $python @('-c', 'import sqlite3, sys; from pathlib import Path; source = sqlite3.connect(Path(sys.argv[1]).as_uri() + ''?mode=ro'', uri=True); target = sqlite3.connect(sys.argv[2]); source.backup(target); target.close(); source.close()', $source, $database)
     }
 
+    Invoke-Checked $python @('-m', 'babel.messages.frontend', 'compile', '-D', 'django', '-d', (Join-Path $root 'src/backend/InvenTree/locale'), '-l', 'zh_Hans')
     Write-Host 'Building the frontend from this working tree...'
     Push-Location -LiteralPath $frontend
     try {
@@ -98,12 +106,16 @@ try {
 
     Write-Host "Preparing isolated test database: $database"
     Invoke-Checked $python @($manage, 'migrate', '--noinput')
-    if ($CreateAdmin) {
-        Invoke-Checked $python @($manage, 'createsuperuser')
+    # -CreateAdmin remains accepted for older launch instructions. Initialization is idempotent.
+    if ($CreateAdmin -or (Test-Path -LiteralPath $pending)) {
+        [Environment]::SetEnvironmentVariable('INVENTREE_STOCKROOM_INITIAL_PASSWORD', $saved['INVENTREE_STOCKROOM_INITIAL_PASSWORD'], 'Process')
+        Invoke-Checked $python @($manage, 'initstockroom')
+        if (Test-Path -LiteralPath $pending) { Remove-Item -LiteralPath $pending }
     }
+    Remove-Item Env:INVENTREE_STOCKROOM_INITIAL_PASSWORD -ErrorAction SilentlyContinue
 
     Write-Host "Open $url/web/ after Django starts. Press Ctrl+C to stop."
-    Invoke-Checked $python @('-u', $manage, 'runserver', "127.0.0.1:$Port", '--noreload')
+    Invoke-Checked $python @('-u', $manage, 'runserver', "${bindAddress}:$Port", '--noreload')
 } finally {
     foreach ($name in $saved.Keys) {
         [Environment]::SetEnvironmentVariable($name, $saved[$name], 'Process')

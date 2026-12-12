@@ -10,7 +10,6 @@ import {
 } from '@lib/components/RowActions';
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import { ModelType } from '@lib/enums/ModelType';
-import { UserRoles } from '@lib/enums/Roles';
 import { apiUrl } from '@lib/functions/Api';
 import useTable from '@lib/hooks/UseTable';
 import type { TableFilter } from '@lib/types/Filters';
@@ -175,8 +174,7 @@ export function ManufacturerPartTable({
 
   const tableActions = useMemo(() => {
     const can_add =
-      user.hasAddRole(UserRoles.purchase_order) &&
-      user.hasAddRole(UserRoles.part);
+      user.hasAddPermission(ModelType.manufacturerpart);
 
     return [
       <AddItemButton
@@ -192,21 +190,21 @@ export function ManufacturerPartTable({
     (record: any): RowAction[] => {
       return [
         RowEditAction({
-          hidden: !user.hasChangeRole(UserRoles.purchase_order),
+          hidden: !user.hasChangePermission(ModelType.manufacturerpart),
           onClick: () => {
             setSelectedPart(record);
             editManufacturerPart.open();
           }
         }),
         RowDuplicateAction({
-          hidden: !user.hasAddRole(UserRoles.purchase_order),
+          hidden: !user.hasAddPermission(ModelType.manufacturerpart),
           onClick: () => {
             setSelectedPart(record);
             duplicateManufacturerPart.open();
           }
         }),
         RowDeleteAction({
-          hidden: !user.hasDeleteRole(UserRoles.purchase_order),
+          hidden: !user.hasDeletePermission(ModelType.manufacturerpart),
           onClick: () => {
             setSelectedPart(record);
             deleteManufacturerPart.open();

@@ -773,7 +773,8 @@ LOCALE_CODES = [lang[0] for lang in LANGUAGES]
 
 # Internationalization
 # https://docs.djangoproject.com/en/dev/topics/i18n/
-LANGUAGE_CODE = get_setting('INVENTREE_LANGUAGE', 'language', 'en-us')
+STOCKROOM_PROFILE = get_boolean_setting('INVENTREE_STOCKROOM', 'stockroom', False)
+LANGUAGE_CODE = get_setting('INVENTREE_LANGUAGE', 'language', 'zh-hans' if STOCKROOM_PROFILE else 'en-us')
 
 if (
     LANGUAGE_CODE not in LOCALE_CODES
@@ -1121,6 +1122,8 @@ ACCOUNT_EMAIL_CONFIRMATION_EXPIRE_DAYS = get_setting(
 )
 ACCOUNT_EMAIL_UNKNOWN_ACCOUNTS = False
 ACCOUNT_EMAIL_NOTIFICATIONS = True
+if STOCKROOM_PROFILE:
+    ACCOUNT_SIGNUP_FIELDS = ['username*', 'email', 'password1*', 'password2*']
 USERSESSIONS_TRACK_ACTIVITY = True
 
 # allauth rate limiting: https://docs.allauth.org/en/latest/account/rate_limits.html

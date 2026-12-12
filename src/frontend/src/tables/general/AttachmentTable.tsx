@@ -36,6 +36,7 @@ import {
   useEditApiFormModal
 } from '../../hooks/UseForm';
 import { useUserState } from '../../states/UserState';
+import { useGlobalSettingsState } from '../../states/SettingsStates';
 
 /**
  * Define set of columns to display for the attachment table
@@ -128,6 +129,8 @@ export function AttachmentTable({
 }>): ReactNode {
   const api = useApi();
   const user = useUserState();
+  const bottleWorkspace = useGlobalSettingsState((state) => state.isSet('STOCK_BOTTLE_WORKSPACE'));
+  const classifySds = bottleWorkspace && model_type === 'part';
   const table = useTable(`${model_type}-attachments`);
 
   const tableColumns = useMemo(() => attachmentTableColumns(), []);
@@ -344,7 +347,24 @@ export function AttachmentTable({
   // Construct row actions for the attachment table
   const rowActions = useCallback(
     (record: any): RowAction[] => {
+      const tags: string[] = record.tags ?? [];
+      const isSds = tags.some((tag) => tag.toLowerCase() === 'sds');
       return [
+        {
+          hidden: !classifySds || !user.hasChangePermission(model_type),
+          title: isSds ? t`Remove SDS designation` : t`Mark as SDS`,
+          icon: <IconFileUpload />,
+          onClick: async () => {
+            try {
+              await api.patch(apiUrl(ApiEndpoints.attachment_list, record.pk), {
+                tags: isSds ? tags.filter((tag) => tag.toLowerCase() !== 'sds') : [...tags, 'SDS']
+              }, { params: { tags: true } });
+              table.refreshTable();
+            } catch {
+              notifications.show({ message: t`SDS designation update failed`, color: 'red' });
+            }
+          }
+        },
         RowEditAction({
           hidden: !user.hasChangePermission(model_type),
           onClick: () => {
@@ -366,7 +386,7 @@ export function AttachmentTable({
         })
       ];
     },
-    [user, model_type]
+    [user, model_type, classifySds, api, table, editAttachment, deleteAttachment, canDelete]
   );
 
   return (
@@ -390,7 +410,8 @@ export function AttachmentTable({
               rowActions: rowActions,
               params: {
                 model_type: model_type,
-                model_id: model_id
+                model_id: model_id,
+                ...(classifySds && { tags: true })
               }
             }}
           />

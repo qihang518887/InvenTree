@@ -62,6 +62,8 @@ from users.serializers import (
     UserSetPasswordSerializer,
 )
 
+from users.stockroom_members import StockroomMembers
+
 logger = structlog.get_logger('inventree')
 
 
@@ -659,6 +661,8 @@ user_urls = [
         exclude_from_schema(UserProfileDetail, '/api/user/me/profile/').as_view(),
         name='api-user-profile_legacy',
     ),
+    path('stockroom-members/', StockroomMembers.as_view(), name='stockroom-members'),
+    path('stockroom-members/<int:pk>/', StockroomMembers.as_view(), name='stockroom-member-detail'),
     # Individual user endpoints
     path(
         'me/',

@@ -161,6 +161,7 @@ export enum ApiEndpoints {
   stock_bottle = 'stock/:id/bottle/',
   stock_checkout = 'stock/:id/checkout/',
   stock_checkin = 'stock/:id/checkin/',
+  stock_loan_return_location = 'stock/:id/loan-return-location/',
   stock_convert = 'stock/:id/convert/',
   stock_disassemble = 'stock/:id/disassemble/',
   stock_install = 'stock/:id/install/',

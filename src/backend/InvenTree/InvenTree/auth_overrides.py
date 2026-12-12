@@ -98,7 +98,7 @@ RegistrationKeys = Literal['LOGIN_ENABLE_REG', 'LOGIN_ENABLE_SSO_REG']
 def registration_enabled(setting_name: RegistrationKeys = 'LOGIN_ENABLE_REG'):
     """Determine whether user registration is enabled."""
     if str2bool(get_global_setting(setting_name)):
-        if is_email_configured():
+        if settings.STOCKROOM_PROFILE or is_email_configured():
             return True
         else:
             logger.warning(

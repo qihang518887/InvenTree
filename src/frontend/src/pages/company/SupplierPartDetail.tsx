@@ -12,7 +12,6 @@ import { useNavigate, useParams } from 'react-router';
 import { ApiEndpoints } from '@lib/enums/ApiEndpoints';
 import { ModelFeature } from '@lib/enums/ModelFeature';
 import { ModelType } from '@lib/enums/ModelType';
-import { UserRoles } from '@lib/enums/Roles';
 import { formatDecimal } from '@lib/functions/Formatting';
 import { getDetailUrl } from '@lib/functions/Navigation';
 import type { PanelType } from '@lib/types/Panel';
@@ -122,7 +121,7 @@ export default function SupplierPartDetail() {
     model: ModelType.supplierpart,
     instance: supplierPart,
     permission: {
-      [ModelFeature.barcode]: user.hasChangeRole(UserRoles.purchase_order)
+      [ModelFeature.barcode]: user.hasChangePermission(ModelType.supplierpart)
     }
   });
 
@@ -134,15 +133,15 @@ export default function SupplierPartDetail() {
         tooltip={t`Supplier Part Actions`}
         actions={[
           DuplicateItemAction({
-            hidden: !user.hasAddRole(UserRoles.purchase_order),
+            hidden: !user.hasAddPermission(ModelType.supplierpart),
             onClick: () => duplicateSupplierPart.open()
           }),
           EditItemAction({
-            hidden: !user.hasChangeRole(UserRoles.purchase_order),
+            hidden: !user.hasChangePermission(ModelType.supplierpart),
             onClick: () => editSupplierPart.open()
           }),
           DeleteItemAction({
-            hidden: !user.hasDeleteRole(UserRoles.purchase_order),
+            hidden: !user.hasDeletePermission(ModelType.supplierpart),
             onClick: () => deleteSupplierPart.open()
           })
         ]}
@@ -240,7 +239,7 @@ export default function SupplierPartDetail() {
       {editSupplierPart.modal}
       <InstanceDetail
         query={instanceQuery}
-        requiredRole={UserRoles.purchase_order}
+        requiredPermission={ModelType.supplierpart}
       >
         <Stack gap='xs'>
           <PageDetail

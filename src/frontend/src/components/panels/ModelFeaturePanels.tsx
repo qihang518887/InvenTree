@@ -44,8 +44,9 @@ export const ModelFeaturePanelLookup: Record<string, ModelFeaturePanelFactory> =
     }) => {
       const { default: HistoryPanel } = await import('./HistoryPanel');
       const visible =
-        globalSettings.isSet('AUDIT_LOG_ENABLED') &&
-        userSettings.isSet('DISPLAY_HISTORY_TAB', false);
+        (model === ModelType.stockitem && globalSettings.isSet('STOCK_BOTTLE_WORKSPACE')) ||
+        (globalSettings.isSet('AUDIT_LOG_ENABLED') &&
+          userSettings.isSet('DISPLAY_HISTORY_TAB', false));
       return HistoryPanel({
         model_type: model as ModelType,
         model_id: id,

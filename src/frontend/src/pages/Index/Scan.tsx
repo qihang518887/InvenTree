@@ -82,7 +82,7 @@ export default function Scan() {
         // Stock adjustment forms require location detail for each item
         params:
           item.model == ModelType.stockitem
-            ? { part_detail: true, location_detail: true }
+            ? { part_detail: true, location_detail: true, loan_return_location_detail: true }
             : undefined
       })
       .then((response) => response.data);
@@ -104,43 +104,25 @@ export default function Scan() {
         return;
       }
 
-      // If the item is already in the history, refresh the existing row
-      // (e.g. the maintainer changed the selected scan display parameters)
-      const existing = history.find(
-        (entry) => entry.model == item.model && entry.pk == item.pk
-      );
-
-      if (existing) {
-        hideNotification('duplicate-barcode');
-
-        showNotification({
-          id: 'duplicate-barcode',
-          title: t`Duplicate`,
-          message: t`Item already scanned - details refreshed`,
-          color: 'blue'
-        });
-
-        fetchInstanceData(existing)
-          .then((instance) => {
-            historyHandlers.apply((entry) =>
-              entry.id === existing.id ? { ...entry, instance: instance } : entry
-            );
-          })
-          .catch((error) => {
-            showApiErrorMessage({
-              error: error,
-              title: t`API Error`,
-              message: t`Failed to fetch instance data`
-            });
-          });
-
-        return;
-      }
+      const matches = (entry: BarcodeScanItem) =>
+        entry.model === item.model && entry.pk === item.pk;
 
       fetchInstanceData(item)
         .then((instance) => {
-          item.instance = instance;
-          historyHandlers.append(item);
+          historyHandlers.setState((rows) =>
+            rows.some(matches)
+              ? rows.map((entry) => matches(entry) ? { ...entry, instance } : entry)
+              : [...rows, { ...item, instance }]
+          );
+          if (history.some(matches)) {
+            hideNotification('duplicate-barcode');
+            showNotification({
+              id: 'duplicate-barcode',
+              title: t`Duplicate`,
+              message: t`Item already scanned - details refreshed`,
+              color: 'blue'
+            });
+          }
         })
         .catch((error) => {
           showApiErrorMessage({

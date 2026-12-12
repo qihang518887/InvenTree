@@ -60,7 +60,7 @@ from InvenTree.mixins import (
 )
 from InvenTree.serializers import EmptySerializer, apply_duplicate_copy_options
 from part.models import BomItem, Part, PartCategory
-from stock.generators import generate_batch_code, generate_serial_number
+from stock.generators import bottle_serial_input, generate_batch_code, generate_serial_number
 from stock.models import (
     StockItem,
     StockItemTestResult,
@@ -157,7 +157,7 @@ class StockItemWorkflowAction(StockItemContextMixin, GenericAPIView):
         if user.is_superuser or not get_global_setting('STOCK_OWNERSHIP_CONTROL'):
             return
 
-        owner = item.get_item_owner() if item.in_stock else item.owner
+        owner = item.get_item_owner()
         if owner is not None and not owner.is_user_allowed(user, include_group=True):
             raise PermissionDenied()
 
@@ -210,6 +210,35 @@ class StockItemLoan(StockItemWorkflowAction):
             notes=str(notes),
         ):
             item.save(add_note=False)
+
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class StockItemLoanReturnLocation(StockItemWorkflowAction):
+    """Redirect an active loan without moving stock into the destination."""
+
+    serializer_class = StockSerializers.StockLoanReturnLocationSerializer
+
+    @extend_schema(responses={204: None})
+    def post(self, request, pk):
+        """Change only the return destination, under the same row lock as check-in."""
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        item = self.get_object()
+        if not item.serialized:
+            raise ValidationError(_('Bottle actions require a serialized bottle'))
+        if not item.loaned_to_id:
+            raise ValidationError(_('Stock item is not checked out'))
+
+        location = serializer.validated_data['location']
+        if item.loan_return_location_id != location.pk:
+            with item.tracking_event(
+                StockHistoryCode.STOCK_UPDATE,
+                request.user,
+                notes=str(_('Loan return location changed')),
+            ):
+                item.loan_return_location = location
+                item.save(update_fields=['loan_return_location'])
 
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -1629,7 +1658,8 @@ class StockList(
             # If serial numbers are specified, check that they match!
             try:
                 serials = extract_serial_numbers(
-                    serial_numbers, quantity, part.get_latest_serial_number(), part=part
+                    bottle_serial_input(part, serial_numbers, quantity), quantity,
+                    part.get_latest_serial_number(), part=part
                 )
 
                 # Determine if any of the specified serial numbers are invalid
@@ -2050,6 +2080,11 @@ stock_api_urls = [
         include([
             path('bottle/', StockItemBottle.as_view(), name='api-stock-item-bottle'),
             path('checkout/', StockItemLoan.as_view(), name='api-stock-item-checkout'),
+            path(
+                'loan-return-location/',
+                StockItemLoanReturnLocation.as_view(),
+                name='api-stock-item-loan-return-location',
+            ),
             path(
                 'checkin/',
                 StockItemLoan.as_view(),

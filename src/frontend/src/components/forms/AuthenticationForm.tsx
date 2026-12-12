@@ -212,6 +212,9 @@ export function AuthenticationForm() {
 }
 
 export function RegistrationForm() {
+  const emailOptional = useServerApiState(
+    (state) => state.server?.settings?.stockroom_profile
+  );
   const registrationForm = useForm({
     initialValues: {
       username: '',
@@ -242,7 +245,8 @@ export function RegistrationForm() {
     setIsRegistering(true);
 
     // remove password2 from the request
-    const { password2, ...vals } = registrationForm.values;
+    const { password2, email, ...credentials } = registrationForm.values;
+    const vals = emailOptional && !email ? credentials : { ...credentials, email };
     await ensureCsrf();
 
     api
@@ -254,7 +258,9 @@ export function RegistrationForm() {
           setIsRegistering(false);
           showLoginNotification({
             title: t`Registration successful`,
-            message: t`Please confirm your email address to complete the registration`
+            message: email
+              ? t`Please confirm your email address to complete the registration`
+              : t`Registration successful`
           });
           navigate('/home');
         }
@@ -299,7 +305,7 @@ export function RegistrationForm() {
               {...registrationForm.getInputProps('username')}
             />
             <TextInput
-              required
+              required={!emailOptional}
               label={t`Email`}
               aria-label='register-email'
               description={t`This will be used for a confirmation`}

@@ -140,7 +140,7 @@ export default function ManufacturerPartDetail() {
     model: ModelType.manufacturerpart,
     instance: manufacturerPart,
     permission: {
-      [ModelFeature.barcode]: user.hasChangeRole(UserRoles.purchase_order)
+      [ModelFeature.barcode]: user.hasChangePermission(ModelType.manufacturerpart)
     }
   });
 
@@ -157,15 +157,15 @@ export default function ManufacturerPartDetail() {
         tooltip={t`Manufacturer Part Actions`}
         actions={[
           DuplicateItemAction({
-            hidden: !user.hasAddRole(UserRoles.purchase_order),
+            hidden: !user.hasAddPermission(ModelType.manufacturerpart),
             onClick: () => duplicateManufacturerPart.open()
           }),
           EditItemAction({
-            hidden: !user.hasChangeRole(UserRoles.purchase_order),
+            hidden: !user.hasChangePermission(ModelType.manufacturerpart),
             onClick: () => editManufacturerPart.open()
           }),
           DeleteItemAction({
-            hidden: !user.hasDeleteRole(UserRoles.purchase_order),
+            hidden: !user.hasDeletePermission(ModelType.manufacturerpart),
             onClick: () => deleteManufacturerPart.open()
           })
         ]}

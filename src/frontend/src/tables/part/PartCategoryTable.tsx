@@ -39,6 +39,7 @@ export function PartCategoryTable({ parentId }: Readonly<{ parentId?: any }>) {
     return [
       {
         accessor: 'name',
+        title: t`Name`,
         sortable: true,
         switchable: false,
         copyable: true,

@@ -9,6 +9,9 @@
 # - Runs InvenTree web server under django development server
 # - Monitors source files for any changes, and live-reloads server
 
+# Backend-only builds can skip Node by selecting inventree_base.
+ARG BUILDER_BASE=node_stage
+
 # Base image last bumped 2026-12-04
 FROM python:3.14.10-slim-trixie@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604 AS inventree_base
 
@@ -98,7 +101,7 @@ COPY tasks.py ${INVENTREE_HOME}/tasks.py
 RUN bash -c "source $HOME/.nvm/nvm.sh && cd '${INVENTREE_HOME}' && invoke int.frontend-compile --extract"
 
 # Multi-stage build to compile project requirements
-FROM node_stage AS builder_stage
+FROM ${BUILDER_BASE} AS builder_stage
 
 # Install backend build dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \

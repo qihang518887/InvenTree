@@ -190,7 +190,7 @@ msgstr "否"
 #: src/tables/part/PartTestResultTable.tsx:251
 #: src/tables/part/RelatedPartTable.tsx:53
 msgid "Part"
-msgstr "零件"
+msgstr "试剂"
 
 #: lib/enums/ModelInformation.tsx:61
 #: lib/enums/Roles.tsx:38
@@ -203,7 +203,7 @@ msgstr "零件"
 #: src/pages/part/PartCategoryDetailsPanel.tsx:73
 #: src/pages/part/PartDetail.tsx:492
 msgid "Parts"
-msgstr "零件"
+msgstr "试剂"
 
 #: lib/enums/ModelInformation.tsx:69
 msgid "Parameter"
@@ -230,11 +230,11 @@ msgstr "参数模板"
 
 #: lib/enums/ModelInformation.tsx:82
 msgid "Part Test Template"
-msgstr "零件测试模板"
+msgstr "试剂测试模板"
 
 #: lib/enums/ModelInformation.tsx:83
 msgid "Part Test Templates"
-msgstr "零件测试模板"
+msgstr "试剂测试模板"
 
 #: lib/enums/ModelInformation.tsx:88
 #: src/components/previews/models/SupplierPartPreview.tsx:15
@@ -247,12 +247,12 @@ msgstr "零件测试模板"
 #: src/tables/purchasing/SupplierPartTable.tsx:110
 #: src/tables/stock/StockItemTable.tsx:140
 msgid "Supplier Part"
-msgstr "供应商零件"
+msgstr "供应商试剂"
 
 #: lib/enums/ModelInformation.tsx:89
 #: src/pages/purchasing/PurchasingIndex.tsx:152
 msgid "Supplier Parts"
-msgstr "供应商零件"
+msgstr "供应商试剂"
 
 #: lib/enums/ModelInformation.tsx:102
 #: src/components/previews/models/ManufacturerPartPreview.tsx:16
@@ -261,19 +261,19 @@ msgstr "供应商零件"
 #: src/tables/part/PartPurchaseOrdersTable.tsx:65
 #: src/tables/stock/StockItemTable.tsx:147
 msgid "Manufacturer Part"
-msgstr "制造商零件"
+msgstr "制造商试剂"
 
 #: lib/enums/ModelInformation.tsx:103
 #: src/pages/purchasing/PurchasingIndex.tsx:202
 msgid "Manufacturer Parts"
-msgstr "制造商零件"
+msgstr "制造商试剂"
 
 #: lib/enums/ModelInformation.tsx:112
 #: src/components/previews/models/PartCategoryPreview.tsx:12
 #: src/components/tables/Filter.tsx:518
 #: src/pages/part/CategoryDetail.tsx:313
 msgid "Part Category"
-msgstr "零件类别"
+msgstr "试剂类别"
 
 #: lib/enums/ModelInformation.tsx:113
 #: lib/enums/Roles.tsx:40
@@ -281,7 +281,7 @@ msgstr "零件类别"
 #: src/pages/part/CategoryDetail.tsx:300
 #: src/pages/part/PartDetail.tsx:761
 msgid "Part Categories"
-msgstr "零件类别"
+msgstr "试剂类别"
 
 #: lib/enums/ModelInformation.tsx:121
 #: src/components/tables/ColumnRenderers.tsx:142
@@ -1259,11 +1259,11 @@ msgstr "面板没有更多的组件"
 
 #: src/components/dashboard/DashboardWidgetLibrary.tsx:26
 msgid "Subscribed Parts"
-msgstr "已订购零件"
+msgstr "已订购试剂"
 
 #: src/components/dashboard/DashboardWidgetLibrary.tsx:27
 msgid "Show the number of parts which you have subscribed to"
-msgstr "显示订阅的零件数量"
+msgstr "显示订阅的试剂数量"
 
 #: src/components/dashboard/DashboardWidgetLibrary.tsx:33
 msgid "Subscribed Categories"
@@ -1271,7 +1271,7 @@ msgstr "已订阅类别"
 
 #: src/components/dashboard/DashboardWidgetLibrary.tsx:34
 msgid "Show the number of part categories which you have subscribed to"
-msgstr "显示订阅的零件类别数量"
+msgstr "显示订阅的试剂类别数量"
 
 #: src/components/dashboard/DashboardWidgetLibrary.tsx:43
 msgid "Invalid BOMs"
@@ -1284,7 +1284,7 @@ msgstr "需要物料清单验证的装配件"
 #: src/components/dashboard/DashboardWidgetLibrary.tsx:55
 #: src/components/dashboard/DashboardWidgetLibrary.tsx:56
 msgid "Latest parts"
-msgstr "最新零件"
+msgstr "最新试剂"
 
 #: src/components/dashboard/DashboardWidgetLibrary.tsx:64
 #: src/tables/part/PartTableFilters.tsx:79
@@ -1293,7 +1293,7 @@ msgstr "低库存"
 
 #: src/components/dashboard/DashboardWidgetLibrary.tsx:66
 msgid "Show the number of parts which are low on stock"
-msgstr "显示低库存的零件数量"
+msgstr "显示低库存的试剂数量"
 
 #: src/components/dashboard/DashboardWidgetLibrary.tsx:75
 #: src/tables/part/PartTableFilters.tsx:85
@@ -1302,7 +1302,7 @@ msgstr "高库存"
 
 #: src/components/dashboard/DashboardWidgetLibrary.tsx:77
 msgid "Show the number of parts which have excess stock"
-msgstr "显示库存过剩的零件数量"
+msgstr "显示库存过剩的试剂数量"
 
 #: src/components/dashboard/DashboardWidgetLibrary.tsx:86
 msgid "Required for Build Orders"
@@ -1310,7 +1310,7 @@ msgstr "生产订单所需的"
 
 #: src/components/dashboard/DashboardWidgetLibrary.tsx:88
 msgid "Show parts which are required for active build orders"
-msgstr "显示当前生产订单所需的零件"
+msgstr "显示当前生产订单所需的试剂"
 
 #: src/components/dashboard/DashboardWidgetLibrary.tsx:93
 msgid "Expired Stock Items"
@@ -2807,7 +2807,7 @@ msgstr "无"
 #: src/components/items/InvenTreeLogo.tsx:36
 #: src/components/items/InvenTreeLogo.tsx:40
 msgid "InvenTree Logo"
-msgstr "InvenTree Logo"
+msgstr "InvenTree 标志"
 
 #: src/components/items/LanguageSelect.tsx:44
 msgid "Default Language"
@@ -2833,25 +2833,25 @@ msgstr "此信息仅对管理员用户开放"
 
 #: src/components/items/PartCreationMenu.tsx:43
 msgid "Import Parts"
-msgstr "导入零件"
+msgstr "导入试剂"
 
 #: src/components/items/PartCreationMenu.tsx:62
 #: src/pages/part/PartDetail.tsx:630
 #: src/tables/part/PartTable.tsx:200
 msgid "Add Part"
-msgstr "添加零件"
+msgstr "添加试剂"
 
 #: src/components/items/PartCreationMenu.tsx:80
 msgid "Add Parts"
-msgstr "添加零件"
+msgstr "添加试剂"
 
 #: src/components/items/PartCreationMenu.tsx:86
 msgid "Create Part"
-msgstr "创建零件"
+msgstr "创建试剂"
 
 #: src/components/items/PartCreationMenu.tsx:88
 msgid "Create a new part"
-msgstr "创建一个新零件"
+msgstr "创建一个新试剂"
 
 #: src/components/items/PartCreationMenu.tsx:92
 #: src/tables/bom/BomTable.tsx:784
@@ -2861,7 +2861,7 @@ msgstr "从文件导入"
 
 #: src/components/items/PartCreationMenu.tsx:94
 msgid "Import parts from a file"
-msgstr "从文件导入零件"
+msgstr "从文件导入试剂"
 
 #: src/components/items/PartCreationMenu.tsx:99
 msgid "Import from Supplier"
@@ -2869,7 +2869,7 @@ msgstr "从供应商导入"
 
 #: src/components/items/PartCreationMenu.tsx:101
 msgid "Import parts from a supplier plugin"
-msgstr "从供应商插件导入零件"
+msgstr "从供应商插件导入试剂"
 
 #: src/components/items/Placeholder.tsx:14
 #~ msgid "This feature/button/site is a placeholder for a feature that is not implemented, only partial or intended for testing."
@@ -4193,17 +4193,17 @@ msgstr "未指定设置"
 
 #: src/components/tables/ColumnRenderers.tsx:61
 msgid "Part is not active"
-msgstr "零件未启用"
+msgstr "试剂未启用"
 
 #: src/components/tables/ColumnRenderers.tsx:66
 #: src/tables/bom/BomTable.tsx:846
 #: src/tables/part/PartTestTemplateTable.tsx:262
 msgid "Part is Locked"
-msgstr "零件已锁定"
+msgstr "试剂已锁定"
 
 #: src/components/tables/ColumnRenderers.tsx:71
 msgid "You are subscribed to notifications for this part"
-msgstr "您已订阅此零件的通知"
+msgstr "您已订阅此试剂的通知"
 
 #: src/components/tables/ColumnRenderers.tsx:116
 #: src/forms/BuildForms.tsx:702
@@ -4216,7 +4216,7 @@ msgstr "您已订阅此零件的通知"
 #: src/tables/stock/TransferOrderAllocationTable.tsx:123
 #: src/tables/stock/TransferOrderLineItemTable.tsx:98
 msgid "IPN"
-msgstr "内部零件编码 IPN"
+msgstr "内部试剂编码 IPN"
 
 #: src/components/tables/ColumnRenderers.tsx:128
 #: src/pages/build/BuildOrderDetailsPanel.tsx:60
@@ -4619,11 +4619,11 @@ msgstr "显示已分配项目代码的订单"
 
 #: src/components/tables/Filter.tsx:342
 msgid "Include Variants"
-msgstr "包含变体"
+msgstr "包含规格"
 
 #: src/components/tables/Filter.tsx:343
 msgid "Include results for part variants"
-msgstr "包含零件变体结果"
+msgstr "包含试剂规格结果"
 
 #: src/components/tables/Filter.tsx:352
 #: src/forms/BuildForms.tsx:384
@@ -4673,15 +4673,15 @@ msgstr "根据负责人进行筛选"
 
 #: src/components/tables/Filter.tsx:412
 msgid "Filter by owner (including owners inherited from the location)"
-msgstr ""
+msgstr "按所有者筛选（含继承自所在位置的所有者）"
 
 #: src/components/tables/Filter.tsx:422
 msgid "Owned By Me"
-msgstr ""
+msgstr "归我所有"
 
 #: src/components/tables/Filter.tsx:423
 msgid "Show items owned by me or my groups"
-msgstr ""
+msgstr "显示归我或我所在组所有的记录"
 
 #: src/components/tables/Filter.tsx:435
 msgid "Filter by tags"
@@ -4752,7 +4752,7 @@ msgstr "按订单签发人筛选"
 
 #: src/components/tables/Filter.tsx:519
 msgid "Filter by part category"
-msgstr "按零件类别筛选"
+msgstr "按试剂类别筛选"
 
 #: src/components/tables/Filter.tsx:530
 msgid "Filter by stock location"
@@ -4918,7 +4918,7 @@ msgstr "删除选中的记录"
 
 #: src/components/tables/InvenTreeTableHeader.tsx:332
 msgid "Plugin action failed"
-msgstr ""
+msgstr "插件操作失败"
 
 #: src/components/tables/InvenTreeTableHeader.tsx:363
 msgid "Refresh data"
@@ -4937,7 +4937,7 @@ msgstr "当前生效的筛选条件"
 #: src/tables/stock/TransferOrderLineItemTable.tsx:183
 #: src/tables/stock/TransferOrderLineItemTable.tsx:201
 msgid "Virtual part"
-msgstr "虚拟零件"
+msgstr "虚拟试剂"
 
 #: src/components/tables/PartStockCell.tsx:33
 msgid "Minimum stock"
@@ -4976,7 +4976,7 @@ msgstr "外部库存"
 #: src/tables/sales/SalesOrderLineItemTable.tsx:204
 #: src/tables/stock/TransferOrderLineItemTable.tsx:149
 msgid "Includes variant stock"
-msgstr "包括变体库存"
+msgstr "包括规格库存"
 
 #: src/components/tables/PartStockCell.tsx:106
 msgid "Direct stock"
@@ -5328,7 +5328,7 @@ msgstr "完全匹配"
 
 #: src/components/wizards/ImportPartWizard.tsx:112
 msgid "Current part"
-msgstr "当前的零件"
+msgstr "当前的试剂"
 
 #: src/components/wizards/ImportPartWizard.tsx:118
 msgid "Already Imported"
@@ -5349,11 +5349,11 @@ msgstr "找到 {0} 个结果"
 
 #: src/components/wizards/ImportPartWizard.tsx:259
 msgid "Import this part"
-msgstr "导入此零件"
+msgstr "导入此试剂"
 
 #: src/components/wizards/ImportPartWizard.tsx:313
 msgid "Are you sure you want to import this part into the selected category now?"
-msgstr "你确定你要将这个零件载入选择的类别里吗？"
+msgstr "你确定你要将这个试剂载入选择的类别里吗？"
 
 #: src/components/wizards/ImportPartWizard.tsx:326
 msgid "Import Now"
@@ -5361,7 +5361,7 @@ msgstr "立即导入"
 
 #: src/components/wizards/ImportPartWizard.tsx:372
 msgid "Select and edit the parameters you want to add to this part."
-msgstr "选择并编辑你想要给这个零件添加的参数。"
+msgstr "选择并编辑你想要给这个试剂添加的参数。"
 
 #: src/components/wizards/ImportPartWizard.tsx:379
 msgid "Default category parameters"
@@ -5385,7 +5385,7 @@ msgstr "创建参数"
 
 #: src/components/wizards/ImportPartWizard.tsx:493
 msgid "Create initial stock for the imported part."
-msgstr "为添加的零件创建初始库存。"
+msgstr "为添加的试剂创建初始库存。"
 
 #: src/components/wizards/ImportPartWizard.tsx:511
 msgid "Next"
@@ -5395,19 +5395,19 @@ msgstr "下一个"
 #: src/pages/part/PartDetail.tsx:618
 #: src/tables/part/PartTable.tsx:160
 msgid "Edit Part"
-msgstr "编辑零件"
+msgstr "编辑试剂"
 
 #: src/components/wizards/ImportPartWizard.tsx:567
 msgid "Part imported successfully!"
-msgstr "零件添加成功！"
+msgstr "试剂添加成功！"
 
 #: src/components/wizards/ImportPartWizard.tsx:576
 msgid "Failed to import part: "
-msgstr "零件添加失败： "
+msgstr "试剂添加失败： "
 
 #: src/components/wizards/ImportPartWizard.tsx:641
 msgid "Are you sure, you want to import the supplier and manufacturer part into this part?"
-msgstr "您确定要将供应商和制造商零件引入到这个零件吗？"
+msgstr "您确定要将供应商和制造商试剂引入到这个试剂吗？"
 
 #: src/components/wizards/ImportPartWizard.tsx:655
 msgid "Import"
@@ -5424,19 +5424,19 @@ msgstr "参数创建失败，请修复错误后重试"
 #. placeholder {0}: supplierPart?.supplier
 #: src/components/wizards/ImportPartWizard.tsx:740
 msgid "Part imported successfully from supplier {0}."
-msgstr "从供应商 {0} 成功导入零件。"
+msgstr "从供应商 {0} 成功导入试剂。"
 
 #: src/components/wizards/ImportPartWizard.tsx:753
 msgid "Open Part"
-msgstr "打开零件"
+msgstr "打开试剂"
 
 #: src/components/wizards/ImportPartWizard.tsx:760
 msgid "Open Supplier Part"
-msgstr "打开供应商零件"
+msgstr "打开供应商试剂"
 
 #: src/components/wizards/ImportPartWizard.tsx:767
 msgid "Open Manufacturer Part"
-msgstr "打开制造商零件"
+msgstr "打开制造商试剂"
 
 #: src/components/wizards/ImportPartWizard.tsx:797
 #: src/tables/part/PartTable.tsx:499
@@ -5445,11 +5445,11 @@ msgstr "打开制造商零件"
 
 #: src/components/wizards/ImportPartWizard.tsx:803
 msgid "Import Supplier Part"
-msgstr "导入供应商零件"
+msgstr "导入供应商试剂"
 
 #: src/components/wizards/ImportPartWizard.tsx:805
 msgid "Search Supplier Part"
-msgstr "搜索供应商零件"
+msgstr "搜索供应商试剂"
 
 #: src/components/wizards/ImportPartWizard.tsx:807
 msgid "Confirm import"
@@ -5461,7 +5461,7 @@ msgstr "完成"
 
 #: src/components/wizards/OrderPartsWizard.tsx:76
 msgid "Error fetching part requirements"
-msgstr "获取零件要求时出错"
+msgstr "获取试剂要求时出错"
 
 #: src/components/wizards/OrderPartsWizard.tsx:114
 msgid "Requirements"
@@ -5490,13 +5490,13 @@ msgstr "采购订单已创建"
 
 #: src/components/wizards/OrderPartsWizard.tsx:222
 msgid "New Supplier Part"
-msgstr "新增供应商零件"
+msgstr "新增供应商试剂"
 
 #: src/components/wizards/OrderPartsWizard.tsx:224
 #: src/tables/purchasing/SupplierPartTable.tsx:226
 #: src/tables/purchasing/SupplierPartTable.tsx:324
 msgid "Supplier part created"
-msgstr "供应商零件已更新"
+msgstr "供应商试剂已更新"
 
 #: src/components/wizards/OrderPartsWizard.tsx:254
 msgid "Add to Purchase Order"
@@ -5504,19 +5504,19 @@ msgstr "添加到采购订单中"
 
 #: src/components/wizards/OrderPartsWizard.tsx:266
 msgid "Part added to purchase order"
-msgstr "零件已添加到采购订单中"
+msgstr "试剂已添加到采购订单中"
 
 #: src/components/wizards/OrderPartsWizard.tsx:311
 msgid "Select supplier part"
-msgstr "选择供应商零件"
+msgstr "选择供应商试剂"
 
 #: src/components/wizards/OrderPartsWizard.tsx:336
 msgid "Copy supplier part number"
-msgstr "复制供应商零件编号"
+msgstr "复制供应商试剂编号"
 
 #: src/components/wizards/OrderPartsWizard.tsx:339
 msgid "New supplier part"
-msgstr "新增供应商零件"
+msgstr "新增供应商试剂"
 
 #: src/components/wizards/OrderPartsWizard.tsx:363
 msgid "Select purchase order"
@@ -5533,27 +5533,27 @@ msgstr "添加到已选的采购订单中"
 #: src/components/wizards/OrderPartsWizard.tsx:450
 #: src/components/wizards/OrderPartsWizard.tsx:588
 msgid "No parts selected"
-msgstr "没有选定零件"
+msgstr "没有选定试剂"
 
 #: src/components/wizards/OrderPartsWizard.tsx:451
 msgid "No purchaseable parts selected"
-msgstr "未选择可采购的零件"
+msgstr "未选择可采购的试剂"
 
 #: src/components/wizards/OrderPartsWizard.tsx:487
 msgid "Parts Added"
-msgstr "零件已添加"
+msgstr "试剂已添加"
 
 #: src/components/wizards/OrderPartsWizard.tsx:488
 msgid "All selected parts added to a purchase order"
-msgstr "所有选中的零件添加到采购订单中"
+msgstr "所有选中的试剂添加到采购订单中"
 
 #: src/components/wizards/OrderPartsWizard.tsx:589
 msgid "You must select at least one part to order"
-msgstr "您必须至少选择一个零件才能下单"
+msgstr "您必须至少选择一个试剂才能下单"
 
 #: src/components/wizards/OrderPartsWizard.tsx:600
 msgid "Supplier part is required"
-msgstr "供应商零件为必填项"
+msgstr "供应商试剂为必填项"
 
 #: src/components/wizards/OrderPartsWizard.tsx:604
 msgid "Quantity is required"
@@ -5561,11 +5561,11 @@ msgstr "数量为必填项"
 
 #: src/components/wizards/OrderPartsWizard.tsx:617
 msgid "Invalid part selection"
-msgstr "无效的零件选择"
+msgstr "无效的试剂选择"
 
 #: src/components/wizards/OrderPartsWizard.tsx:619
 msgid "Please correct the errors in the selected parts"
-msgstr "请修正所选零件中的错误"
+msgstr "请修正所选试剂中的错误"
 
 #: src/components/wizards/OrderPartsWizard.tsx:630
 #: src/tables/build/BuildLineTable.tsx:971
@@ -5573,7 +5573,7 @@ msgstr "请修正所选零件中的错误"
 #: src/tables/sales/SalesOrderLineItemTable.tsx:459
 #: src/tables/stock/TransferOrderLineItemTable.tsx:333
 msgid "Order Parts"
-msgstr "订购零件"
+msgstr "订购试剂"
 
 #: src/contexts/LanguageContext.tsx:22
 #~ msgid "Arabic"
@@ -5955,7 +5955,7 @@ msgstr "InvenTree 开发者手册"
 
 #: src/defaults/links.tsx:119
 msgid "FAQ"
-msgstr "FAQ"
+msgstr "常见问题"
 
 #: src/defaults/links.tsx:122
 msgid "Frequently asked questions"
@@ -6128,7 +6128,7 @@ msgstr "所需件数（适用于按长度裁剪的物品）。总物料量 = 数
 
 #: src/forms/BomForms.tsx:132
 msgid "Substitute Part"
-msgstr "替代零件"
+msgstr "替代试剂"
 
 #: src/forms/BomForms.tsx:149
 msgid "Edit BOM Substitutes"
@@ -6351,11 +6351,11 @@ msgstr "已订阅"
 
 #: src/forms/PartForms.tsx:146
 msgid "Subscribe to notifications for this part"
-msgstr "订阅此零件的通知"
+msgstr "订阅此试剂的通知"
 
 #: src/forms/PartForms.tsx:274
 msgid "Parent part category"
-msgstr "上级零件类别"
+msgstr "上级试剂类别"
 
 #: src/forms/PartForms.tsx:289
 msgid "Subscribe to notifications for this category"
@@ -6384,7 +6384,7 @@ msgstr "已选择项目目的地"
 
 #: src/forms/PurchaseOrderForms.tsx:547
 msgid "Part category default location selected"
-msgstr "已选择零件类别默认位置"
+msgstr "已选择试剂类别默认位置"
 
 #: src/forms/PurchaseOrderForms.tsx:557
 msgid "Received stock location selected"
@@ -6407,11 +6407,11 @@ msgstr "已选择默认位置"
 #: src/tables/bom/BomTable.tsx:331
 #: src/tables/bom/BomTable.tsx:582
 msgid "Virtual Part"
-msgstr "虚拟零件"
+msgstr "虚拟试剂"
 
 #: src/forms/PurchaseOrderForms.tsx:613
 msgid "This part is virtual, no physical stock will be received."
-msgstr "该零件为虚拟件，不会接收实物库存。"
+msgstr "该试剂为虚拟件，不会接收实物库存。"
 
 #: src/forms/PurchaseOrderForms.tsx:647
 #: src/forms/StockForms.tsx:618
@@ -6529,7 +6529,7 @@ msgstr "已收到库存项"
 #. placeholder {0}: salePrice ? `; suggested: (${salePrice})` : '.'
 #: src/forms/SalesOrderForms.tsx:194
 msgid "Price based on part and quantity differs{0}"
-msgstr "根据零件和数量计算的价格不一致 {0}"
+msgstr "根据试剂和数量计算的价格不一致 {0}"
 
 #: src/forms/SalesOrderForms.tsx:224
 #: src/forms/SalesOrderForms.tsx:226
@@ -6609,7 +6609,7 @@ msgstr "编辑库存项"
 
 #: src/forms/StockForms.tsx:435
 msgid "Select the part to install"
-msgstr "选择要安装的零件"
+msgstr "选择要安装的试剂"
 
 #: src/forms/StockForms.tsx:567
 #: src/pages/stock/StockDetail.tsx:275
@@ -9187,7 +9187,7 @@ msgstr "以下设置专属于每种可用的通知方式"
 
 #: src/pages/Index/Settings/SystemSettings.tsx:237
 msgid "Part Creation"
-msgstr "零件创建"
+msgstr "试剂创建"
 
 #: src/pages/Index/Settings/SystemSettings.tsx:278
 msgid "Stock Expiry"
@@ -9195,7 +9195,7 @@ msgstr "库存到期"
 
 #: src/pages/Index/Settings/SystemSettings.tsx:287
 msgid "Part Stocktake"
-msgstr "零件盘点"
+msgstr "试剂盘点"
 
 #: src/pages/Index/Settings/SystemSettings.tsx:301
 #: src/pages/part/PartStockHistoryDetail.tsx:299
@@ -9317,7 +9317,7 @@ msgstr "生产详情"
 
 #: src/pages/build/BuildDetail.tsx:246
 msgid "Required Parts"
-msgstr "所需零件"
+msgstr "所需试剂"
 
 #: src/pages/build/BuildDetail.tsx:258
 #: src/pages/sales/SalesOrderDetail.tsx:196
@@ -9575,7 +9575,7 @@ msgstr "参数视图"
 #: src/tables/build/BuildOrderTable.tsx:72
 #: src/tables/part/RelatedPartTable.tsx:83
 msgid "Part Description"
-msgstr "零件描述"
+msgstr "试剂描述"
 
 #: src/pages/build/BuildOrderDetailsPanel.tsx:81
 #: src/pages/purchasing/PurchaseOrderDetailsPanel.tsx:79
@@ -9635,11 +9635,11 @@ msgstr "公司详细信息"
 
 #: src/pages/company/CompanyDetail.tsx:100
 msgid "Supplied Parts"
-msgstr "已提供的零件"
+msgstr "已提供的试剂"
 
 #: src/pages/company/CompanyDetail.tsx:109
 msgid "Manufactured Parts"
-msgstr "制成零件"
+msgstr "制成试剂"
 
 #: src/pages/company/CompanyDetail.tsx:163
 msgid "Assigned Stock"
@@ -9717,7 +9717,7 @@ msgstr "内部"
 
 #: src/pages/company/ManufacturerPartDetail.tsx:64
 msgid "Manufacturer Part Details"
-msgstr "制造商零件详情"
+msgstr "制造商试剂详情"
 
 #: src/pages/company/ManufacturerPartDetail.tsx:76
 #: src/pages/company/SupplierPartDetail.tsx:83
@@ -9728,23 +9728,23 @@ msgstr "接收库存"
 #: src/pages/company/ManufacturerPartDetail.tsx:110
 #: src/tables/purchasing/ManufacturerPartTable.tsx:131
 msgid "Edit Manufacturer Part"
-msgstr "编辑制造商零件"
+msgstr "编辑制造商试剂"
 
 #: src/pages/company/ManufacturerPartDetail.tsx:121
 #: src/tables/purchasing/ManufacturerPartTable.tsx:118
 #: src/tables/purchasing/ManufacturerPartTable.tsx:142
 #: src/tables/purchasing/ManufacturerPartTable.tsx:184
 msgid "Add Manufacturer Part"
-msgstr "添加制造商零件"
+msgstr "添加制造商试剂"
 
 #: src/pages/company/ManufacturerPartDetail.tsx:133
 #: src/tables/purchasing/ManufacturerPartTable.tsx:153
 msgid "Delete Manufacturer Part"
-msgstr "删除制造商零件"
+msgstr "删除制造商试剂"
 
 #: src/pages/company/ManufacturerPartDetail.tsx:157
 msgid "Manufacturer Part Actions"
-msgstr "制造商零件操作"
+msgstr "制造商试剂操作"
 
 #: src/pages/company/ManufacturerPartDetail.tsx:281
 #~ msgid "ManufacturerPart"
@@ -9753,11 +9753,11 @@ msgstr "制造商零件操作"
 #: src/pages/company/ManufacturerPartDetailsPanel.tsx:31
 #: src/pages/company/SupplierPartDetailsPanel.tsx:43
 msgid "Internal Part"
-msgstr "内部零件"
+msgstr "内部试剂"
 
 #: src/pages/company/ManufacturerPartDetailsPanel.tsx:65
 msgid "Manufacturer Part Number"
-msgstr "制造商零件编号"
+msgstr "制造商试剂编号"
 
 #: src/pages/company/ManufacturerPartDetailsPanel.tsx:82
 #: src/pages/company/SupplierPartDetailsPanel.tsx:67
@@ -9772,11 +9772,11 @@ msgstr "制造商详情"
 #: src/pages/company/SupplierPartDetailsPanel.tsx:199
 #: src/pages/part/PartDetail.tsx:286
 msgid "Part Details"
-msgstr "零件详情"
+msgstr "试剂详情"
 
 #: src/pages/company/SupplierPartDetail.tsx:71
 msgid "Supplier Part Details"
-msgstr "供应商零件详情"
+msgstr "供应商试剂详情"
 
 #: src/pages/company/SupplierPartDetail.tsx:110
 #: src/pages/part/PartPricingPanel.tsx:113
@@ -9787,31 +9787,31 @@ msgstr "供应商价格"
 
 #: src/pages/company/SupplierPartDetail.tsx:134
 msgid "Supplier Part Actions"
-msgstr "供应商零件操作"
+msgstr "供应商试剂操作"
 
 #: src/pages/company/SupplierPartDetail.tsx:158
 #: src/tables/purchasing/SupplierPartTable.tsx:301
 msgid "Edit Supplier Part"
-msgstr "编辑供应商零件"
+msgstr "编辑供应商试剂"
 
 #: src/pages/company/SupplierPartDetail.tsx:166
 #: src/tables/purchasing/SupplierPartTable.tsx:330
 msgid "Delete Supplier Part"
-msgstr "删除供应商零件"
+msgstr "删除供应商试剂"
 
 #: src/pages/company/SupplierPartDetail.tsx:178
 #: src/tables/purchasing/SupplierPartTable.tsx:216
 #: src/tables/purchasing/SupplierPartTable.tsx:314
 msgid "Add Supplier Part"
-msgstr "添加供应商零件"
+msgstr "添加供应商试剂"
 
 #: src/pages/company/SupplierPartDetail.tsx:204
 msgid "This supplier part is inactive"
-msgstr "此供应商零件已停用"
+msgstr "此供应商试剂已停用"
 
 #: src/pages/company/SupplierPartDetail.tsx:210
 msgid "Quantity of this supplier part in stock"
-msgstr "此供应商零件的库存数量"
+msgstr "此供应商试剂的库存数量"
 
 #: src/pages/company/SupplierPartDetail.tsx:220
 #: src/pages/part/PartDetail.tsx:545
@@ -9820,7 +9820,7 @@ msgstr "无库存"
 
 #: src/pages/company/SupplierPartDetail.tsx:221
 msgid "There is no stock available for this supplier part"
-msgstr "此供应商零件暂无可用库存"
+msgstr "此供应商试剂暂无可用库存"
 
 #: src/pages/company/SupplierPartDetail.tsx:228
 #: src/pages/part/PartDetail.tsx:567
@@ -9893,7 +9893,7 @@ msgstr "用户资料"
 #: src/pages/part/CategoryDetail.tsx:176
 #: src/tables/part/PartCategoryTable.tsx:124
 msgid "Edit Part Category"
-msgstr "编辑零件类别"
+msgstr "编辑试剂类别"
 
 #: src/pages/part/CategoryDetail.tsx:116
 msgid "Move items to parent category"
@@ -9907,15 +9907,15 @@ msgstr "删除项"
 #: src/pages/part/CategoryDetail.tsx:128
 #: src/pages/part/CategoryDetail.tsx:181
 msgid "Delete Part Category"
-msgstr "删除零件类别"
+msgstr "删除试剂类别"
 
 #: src/pages/part/CategoryDetail.tsx:131
 msgid "Parts Action"
-msgstr "零件操作"
+msgstr "试剂操作"
 
 #: src/pages/part/CategoryDetail.tsx:132
 msgid "Action for parts in this category"
-msgstr "对此类别中零件的操作"
+msgstr "对此类别中试剂的操作"
 
 #: src/pages/part/CategoryDetail.tsx:138
 msgid "Child Categories Action"
@@ -9923,7 +9923,7 @@ msgstr "子类别操作"
 
 #: src/pages/part/CategoryDetail.tsx:139
 msgid "Action for child categories in this category"
-msgstr "对此类别中零件的操作"
+msgstr "对此类别中试剂的操作"
 
 #: src/pages/part/CategoryDetail.tsx:172
 #: src/tables/part/PartCategoryTable.tsx:145
@@ -9968,7 +9968,7 @@ msgstr "默认位置"
 
 #: src/pages/part/PartDetail.tsx:273
 msgid "Select Part Revision"
-msgstr "选择零件版本"
+msgstr "选择试剂版本"
 
 #: src/pages/part/PartDetail.tsx:286
 #~ msgid "Variant Stock"
@@ -9980,7 +9980,7 @@ msgstr "选择零件版本"
 
 #: src/pages/part/PartDetail.tsx:318
 msgid "Variants"
-msgstr "变体"
+msgstr "规格"
 
 #: src/pages/part/PartDetail.tsx:322
 #~ msgid "Duplicate part"
@@ -10005,7 +10005,7 @@ msgstr "用于"
 
 #: src/pages/part/PartDetail.tsx:365
 msgid "Part Pricing"
-msgstr "零件价格"
+msgstr "试剂价格"
 
 #: src/pages/part/PartDetail.tsx:448
 msgid "Test Templates"
@@ -10013,7 +10013,7 @@ msgstr "测试模板"
 
 #: src/pages/part/PartDetail.tsx:473
 msgid "Related Parts"
-msgstr "关联零件"
+msgstr "关联试剂"
 
 #: src/pages/part/PartDetail.tsx:499
 #~ msgid "Part parameters cannot be edited, as the part is locked"
@@ -10025,7 +10025,7 @@ msgstr "关联零件"
 
 #: src/pages/part/PartDetail.tsx:529
 msgid "Total quantity of this part in stock"
-msgstr "此零件的库存总量"
+msgstr "此试剂的库存总量"
 
 #: src/pages/part/PartDetail.tsx:536
 msgid "Quantity of stock which is not allocated to orders"
@@ -10033,7 +10033,7 @@ msgstr "未分配给订单的库存数量"
 
 #: src/pages/part/PartDetail.tsx:546
 msgid "There is no stock available for this part"
-msgstr "此零件暂无可用库存"
+msgstr "此试剂暂无可用库存"
 
 #: src/pages/part/PartDetail.tsx:553
 msgid "Quantity of stock allocated to orders"
@@ -10063,11 +10063,11 @@ msgstr "库存总量与所需数量之间的缺口"
 
 #: src/pages/part/PartDetail.tsx:588
 msgid "This part is inactive"
-msgstr "此零件已停用"
+msgstr "此试剂已停用"
 
 #: src/pages/part/PartDetail.tsx:595
 msgid "This is a virtual part, which is not tracked in stock"
-msgstr "这是虚拟零件，不进行库存跟踪"
+msgstr "这是虚拟试剂，不进行库存跟踪"
 
 #: src/pages/part/PartDetail.tsx:601
 #: src/pages/part/bom/BomCompare.tsx:38
@@ -10079,7 +10079,7 @@ msgstr "消耗品"
 
 #: src/pages/part/PartDetail.tsx:602
 msgid "This is a consumable part"
-msgstr "这是消耗性零件"
+msgstr "这是消耗性试剂"
 
 #: src/pages/part/PartDetail.tsx:613
 #~ msgid "Scheduling"
@@ -10087,11 +10087,11 @@ msgstr "这是消耗性零件"
 
 #: src/pages/part/PartDetail.tsx:644
 msgid "Delete Part"
-msgstr "删除零件"
+msgstr "删除试剂"
 
 #: src/pages/part/PartDetail.tsx:653
 msgid "Deleting this part cannot be reversed"
-msgstr "删除此零件无法撤销"
+msgstr "删除此试剂无法撤销"
 
 #: src/pages/part/PartDetail.tsx:698
 #~ msgid "Default Supplier"
@@ -10115,15 +10115,15 @@ msgstr "按序列号搜索"
 #: src/pages/part/PartDetail.tsx:729
 #: src/tables/part/PartTable.tsx:252
 msgid "Part Actions"
-msgstr "零件选项"
+msgstr "试剂选项"
 
 #: src/pages/part/PartDetail.tsx:793
 msgid "Part locked"
-msgstr "零件已锁定"
+msgstr "试剂已锁定"
 
 #: src/pages/part/PartDetail.tsx:794
 msgid "Part unlocked"
-msgstr "零件已解锁"
+msgstr "试剂已解锁"
 
 #: src/pages/part/PartDetail.tsx:956
 #~ msgid "Count part stock"
@@ -10135,7 +10135,7 @@ msgstr "零件已解锁"
 
 #: src/pages/part/PartDetailsPanel.tsx:91
 msgid "Variant of"
-msgstr "变体于"
+msgstr "规格于"
 
 #: src/pages/part/PartDetailsPanel.tsx:99
 msgid "Revision of"
@@ -10192,38 +10192,38 @@ msgstr "已锁定"
 
 #: src/pages/part/PartDetailsPanel.tsx:262
 msgid "Template Part"
-msgstr "模板零件"
+msgstr "模板试剂"
 
 #: src/pages/part/PartDetailsPanel.tsx:264
 #: src/tables/bom/BomTable.tsx:577
 msgid "Assembled Part"
-msgstr "组装零件"
+msgstr "组装试剂"
 
 #: src/pages/part/PartDetailsPanel.tsx:265
 msgid "Component Part"
-msgstr "组件零件"
+msgstr "组件试剂"
 
 #: src/pages/part/PartDetailsPanel.tsx:269
 #: src/tables/bom/BomTable.tsx:562
 msgid "Testable Part"
-msgstr "可测试零件"
+msgstr "可测试试剂"
 
 #: src/pages/part/PartDetailsPanel.tsx:272
 #: src/tables/bom/BomTable.tsx:567
 msgid "Trackable Part"
-msgstr "可追溯零件"
+msgstr "可追溯试剂"
 
 #: src/pages/part/PartDetailsPanel.tsx:273
 msgid "Purchaseable Part"
-msgstr "可采购零件"
+msgstr "可采购试剂"
 
 #: src/pages/part/PartDetailsPanel.tsx:278
 msgid "Saleable Part"
-msgstr "可销售零件"
+msgstr "可销售试剂"
 
 #: src/pages/part/PartDetailsPanel.tsx:281
 msgid "Consumable Part"
-msgstr "消耗性零件"
+msgstr "消耗性试剂"
 
 #: src/pages/part/PartDetailsPanel.tsx:309
 msgid "Default Expiry"
@@ -10250,7 +10250,7 @@ msgstr "最新序列号"
 
 #: src/pages/part/PartPricingPanel.tsx:72
 msgid "No pricing data found for this part."
-msgstr "未找到此零件的定价数据"
+msgstr "未找到此试剂的定价数据"
 
 #: src/pages/part/PartPricingPanel.tsx:87
 #: src/pages/part/pricing/PricingOverviewPanel.tsx:343
@@ -10274,7 +10274,7 @@ msgstr "物料清单价格"
 #: src/pages/part/PartPricingPanel.tsx:129
 #: src/pages/part/pricing/PricingOverviewPanel.tsx:258
 msgid "Variant Pricing"
-msgstr "变体价格"
+msgstr "规格价格"
 
 #: src/pages/part/PartPricingPanel.tsx:141
 #: src/pages/part/pricing/PricingOverviewPanel.tsx:267
@@ -10394,15 +10394,15 @@ msgstr "物料清单已验证"
 
 #: src/pages/part/bom/BomActions.tsx:111
 msgid "The Bill of Materials for this part has been validated"
-msgstr "该零件的物料清单已完成验证"
+msgstr "该试剂的物料清单已完成验证"
 
 #: src/pages/part/bom/BomActions.tsx:116
 msgid "The Bill of Materials for this part has previously been checked, but requires revalidation"
-msgstr "该零件的物料清单已通过历史检验，但需重新验证"
+msgstr "该试剂的物料清单已通过历史检验，但需重新验证"
 
 #: src/pages/part/bom/BomActions.tsx:121
 msgid "The Bill of Materials for this part has not yet been validated"
-msgstr "该零件的物料清单尚未完成验证"
+msgstr "该试剂的物料清单尚未完成验证"
 
 #: src/pages/part/bom/BomActions.tsx:131
 #: src/pages/part/bom/BomCompare.tsx:363
@@ -10420,7 +10420,7 @@ msgstr "验证人"
 #: src/pages/part/bom/BomCompare.tsx:35
 #: src/tables/bom/BomTable.tsx:607
 msgid "Allow Variants"
-msgstr "允许变体"
+msgstr "允许规格"
 
 #: src/pages/part/bom/BomCompare.tsx:36
 #: src/tables/bom/BomTable.tsx:602
@@ -10456,11 +10456,11 @@ msgstr "无变化"
 
 #: src/pages/part/bom/BomCompare.tsx:183
 msgid "Part removed from BOM"
-msgstr "从物料清单中移除的零件"
+msgstr "从物料清单中移除的试剂"
 
 #: src/pages/part/bom/BomCompare.tsx:184
 msgid "Part added to BOM"
-msgstr "从物料清单中添加的零件"
+msgstr "从物料清单中添加的试剂"
 
 #: src/pages/part/bom/BomCompare.tsx:205
 #: src/tables/general/AuditLogTable.tsx:584
@@ -10493,15 +10493,15 @@ msgstr "选择物料清单对比的显示模式"
 
 #: src/pages/part/bom/BomCompare.tsx:413
 msgid "Show all Parts"
-msgstr "显示所有零件"
+msgstr "显示所有试剂"
 
 #: src/pages/part/bom/BomCompare.tsx:414
 msgid "Show different Parts"
-msgstr "显示不同零件"
+msgstr "显示不同试剂"
 
 #: src/pages/part/bom/BomCompare.tsx:415
 msgid "Show common Parts"
-msgstr "显示共同零件"
+msgstr "显示共同试剂"
 
 #: src/pages/part/bom/BomCompare.tsx:423
 msgid "Select an assembly to view Bill of Materials comparison"
@@ -10683,7 +10683,7 @@ msgstr "供应商价格"
 #: src/pages/part/pricing/VariantPricingPanel.tsx:32
 #: src/pages/part/pricing/VariantPricingPanel.tsx:97
 msgid "Variant Part"
-msgstr "变体零件"
+msgstr "试剂规格"
 
 #: src/pages/purchasing/PurchaseOrderDetail.tsx:82
 msgid "Edit Purchase Order"
@@ -11056,7 +11056,7 @@ msgstr "次级地点"
 
 #: src/pages/stock/LocationDetail.tsx:194
 msgid "Default Parts"
-msgstr "默认零件"
+msgstr "默认试剂"
 
 #: src/pages/stock/LocationDetail.tsx:213
 #: src/pages/stock/LocationDetail.tsx:373
@@ -11266,7 +11266,7 @@ msgstr "转换"
 
 #: src/pages/stock/StockDetail.tsx:610
 msgid "Convert this stock item to a different part"
-msgstr "将此库存商品转换为其他零件"
+msgstr "将此库存商品转换为其他试剂"
 
 #: src/pages/stock/StockDetail.tsx:647
 #: src/tables/sales/SalesOrderAllocationTable.tsx:168
@@ -11377,7 +11377,7 @@ msgstr "此库存项当前无可用库存"
 
 #: src/pages/stock/StockDetailsPanel.tsx:85
 msgid "Base Part"
-msgstr "基础零件"
+msgstr "基础试剂"
 
 #: src/pages/stock/StockDetailsPanel.tsx:144
 msgid "Previous serial number"
@@ -11397,7 +11397,7 @@ msgstr "分配到订单"
 
 #: src/pages/stock/StockDetailsPanel.tsx:249
 msgid "Owner (from location)"
-msgstr ""
+msgstr "所有者（继承自所在位置）"
 
 #: src/pages/stock/StockDetailsPanel.tsx:257
 msgid "Installed In"
@@ -11426,7 +11426,7 @@ msgstr "上级地点"
 
 #: src/pages/stock/StockLocationDetailsPanel.tsx:68
 msgid "Owner (from parent location)"
-msgstr ""
+msgstr "所有者（继承自上级位置）"
 
 #: src/pages/stock/StockLocationDetailsPanel.tsx:104
 #: src/tables/stock/StockItemTable.tsx:353
@@ -11583,7 +11583,7 @@ msgstr "该物料清单物料未经验证"
 
 #: src/tables/bom/BomTable.tsx:180
 msgid "Part Information"
-msgstr "零件信息"
+msgstr "试剂信息"
 
 #: src/tables/bom/BomTable.tsx:301
 #~ msgid "Create BOM Item"
@@ -11657,7 +11657,7 @@ msgstr "显示可跟踪项目"
 #: src/tables/purchasing/ManufacturerPartTable.tsx:161
 #: src/tables/purchasing/SupplierPartTable.tsx:272
 msgid "Active Part"
-msgstr "启用的零件"
+msgstr "启用的试剂"
 
 #: src/tables/bom/BomTable.tsx:573
 #: src/tables/settings/ProjectCodeTable.tsx:105
@@ -11696,7 +11696,7 @@ msgstr "显示继承的项目"
 
 #: src/tables/bom/BomTable.tsx:608
 msgid "Show items which allow variant substitution"
-msgstr "显示允许变体替换的项目"
+msgstr "显示允许规格替换的项目"
 
 #: src/tables/bom/BomTable.tsx:613
 #: src/tables/bom/UsedInTable.tsx:103
@@ -11765,7 +11765,7 @@ msgstr "验证物料清单行"
 
 #: src/tables/bom/BomTable.tsx:747
 msgid "Edit Substitutes"
-msgstr "编辑替代零件"
+msgstr "编辑替代试剂"
 
 #: src/tables/bom/BomTable.tsx:772
 msgid "Add BOM Items"
@@ -11789,7 +11789,7 @@ msgstr "完成物料清单编辑"
 
 #: src/tables/bom/BomTable.tsx:851
 msgid "Bill of materials cannot be edited, as the part is locked"
-msgstr "无法编辑材料清单，因为零件已锁定"
+msgstr "无法编辑材料清单，因为试剂已锁定"
 
 #: src/tables/bom/UsedInTable.tsx:47
 #: src/tables/build/BuildLineTable.tsx:278
@@ -11930,7 +11930,7 @@ msgstr "移除已分配库存"
 
 #: src/tables/build/BuildLineTable.tsx:91
 msgid "Allocated part differs from the BOM part"
-msgstr "分配的零件与物料清单中的零件不一致"
+msgstr "分配的试剂与物料清单中的试剂不一致"
 
 #: src/tables/build/BuildLineTable.tsx:189
 #~ msgid "Show allocated lines"
@@ -12034,7 +12034,7 @@ msgstr "库存分配完成"
 #: src/tables/sales/SalesOrderLineItemTable.tsx:408
 #: src/tables/sales/SalesOrderLineItemTable.tsx:482
 msgid "Auto Allocate Stock"
-msgstr "自动分配库存量"
+msgstr "自动分配库存"
 
 #: src/tables/build/BuildLineTable.tsx:684
 msgid "Auto-allocating stock for"
@@ -12071,7 +12071,7 @@ msgstr "库存已经取消分配"
 
 #: src/tables/build/BuildLineTable.tsx:879
 msgid "Trackable parts must be allocated via the Build Outputs tab"
-msgstr "可追溯零件必须通过成品产出标签页进行库存分配"
+msgstr "可追溯试剂必须通过成品产出标签页进行库存分配"
 
 #: src/tables/build/BuildLineTable.tsx:919
 msgid "Build Stock"
@@ -12081,7 +12081,7 @@ msgstr "生产库存"
 #: src/tables/sales/SalesOrderLineItemTable.tsx:596
 #: src/tables/stock/TransferOrderLineItemTable.tsx:450
 msgid "View Part"
-msgstr "查看零件"
+msgstr "查看试剂"
 
 #: src/tables/build/BuildLineTable.tsx:953
 msgid "Build order must be issued before stock can be allocated"
@@ -12621,7 +12621,7 @@ msgstr "重复参数模板"
 
 #: src/tables/general/ParameterTemplateTable.tsx:73
 msgid "Delete Parameter Template"
-msgstr "删除零件参数模板"
+msgstr "删除试剂参数模板"
 
 #: src/tables/general/ParameterTemplateTable.tsx:80
 msgid "Edit Parameter Template"
@@ -12931,11 +12931,11 @@ msgstr "信息"
 
 #: src/tables/part/PartBuildAllocationsTable.tsx:65
 msgid "Assembly IPN"
-msgstr "装配内部零件号"
+msgstr "装配内部试剂号"
 
 #: src/tables/part/PartBuildAllocationsTable.tsx:74
 msgid "Part IPN"
-msgstr "零件的内部零件号"
+msgstr "试剂的内部试剂号"
 
 #: src/tables/part/PartBuildAllocationsTable.tsx:92
 msgid "Required Stock"
@@ -12969,7 +12969,7 @@ msgstr "显示用户订阅的类别"
 
 #: src/tables/part/PartCategoryTable.tsx:105
 msgid "New Part Category"
-msgstr "新建零件类别"
+msgstr "新建试剂类别"
 
 #: src/tables/part/PartCategoryTable.tsx:132
 msgid "Set Parent Category"
@@ -12986,7 +12986,7 @@ msgstr "为所选项目设置父类别"
 
 #: src/tables/part/PartCategoryTable.tsx:163
 msgid "Add Part Category"
-msgstr "增加零件类别"
+msgstr "增加试剂类别"
 
 #: src/tables/part/PartCategoryTemplateTable.tsx:56
 #: src/tables/part/PartCategoryTemplateTable.tsx:152
@@ -13007,11 +13007,11 @@ msgstr "删除类别参数"
 
 #: src/tables/part/PartCategoryTemplateTable.tsx:167
 msgid "Part Category Parameters Templates"
-msgstr "零件类别参数模板"
+msgstr "试剂类别参数模板"
 
 #: src/tables/part/PartCategoryTemplateTable.tsx:170
 msgid "Parts which are created within this category will inherit the default values specified here."
-msgstr "在此类别下新建的零件，将自动继承此处设置的默认参数值。"
+msgstr "在此类别下新建的试剂，将自动继承此处设置的默认参数值。"
 
 #: src/tables/part/PartParameterTable.tsx:148
 #~ msgid "New Part Parameter"
@@ -13063,11 +13063,11 @@ msgstr "设置类别"
 
 #: src/tables/part/PartTable.tsx:260
 msgid "Set category for selected parts"
-msgstr "设置所选零件的类别"
+msgstr "设置所选试剂的类别"
 
 #: src/tables/part/PartTable.tsx:270
 msgid "Order selected parts"
-msgstr "订购选定的零件"
+msgstr "订购选定的试剂"
 
 #: src/tables/part/PartTable.tsx:287
 #~ msgid "Not Virtual"
@@ -13083,11 +13083,11 @@ msgstr "订购选定的零件"
 
 #: src/tables/part/PartTableFilters.tsx:14
 msgid "Filter by part active status"
-msgstr "按零件活动状态筛选"
+msgstr "按试剂活动状态筛选"
 
 #: src/tables/part/PartTableFilters.tsx:20
 msgid "Filter by part locked status"
-msgstr "按零件锁定状态筛选"
+msgstr "按试剂锁定状态筛选"
 
 #: src/tables/part/PartTableFilters.tsx:26
 msgid "Filter by assembly attribute"
@@ -13099,11 +13099,11 @@ msgstr "物料清单有效性"
 
 #: src/tables/part/PartTableFilters.tsx:32
 msgid "Filter by parts with a valid BOM"
-msgstr "筛选具有有效物料清单的零件"
+msgstr "筛选具有有效物料清单的试剂"
 
 #: src/tables/part/PartTableFilters.tsx:38
 msgid "Include parts in subcategories"
-msgstr "包括子类别中的零件"
+msgstr "包括子类别中的试剂"
 
 #: src/tables/part/PartTableFilters.tsx:44
 msgid "Filter by component attribute"
@@ -13119,15 +13119,15 @@ msgstr "按可跟踪属性筛选"
 
 #: src/tables/part/PartTableFilters.tsx:62
 msgid "Filter by parts which have units"
-msgstr "按拥有单位的零件筛选"
+msgstr "按拥有单位的试剂筛选"
 
 #: src/tables/part/PartTableFilters.tsx:67
 msgid "Has IPN"
-msgstr "有内部零件编码"
+msgstr "有内部试剂编码"
 
 #: src/tables/part/PartTableFilters.tsx:68
 msgid "Filter by parts which have an internal part number"
-msgstr "按具有内部零件编号的零件筛选"
+msgstr "按具有内部试剂编号的试剂筛选"
 
 #: src/tables/part/PartTableFilters.tsx:73
 msgid "Has Stock"
@@ -13135,15 +13135,15 @@ msgstr "有库存"
 
 #: src/tables/part/PartTableFilters.tsx:74
 msgid "Filter by parts which have stock"
-msgstr "按有库存的零件筛选"
+msgstr "按有库存的试剂筛选"
 
 #: src/tables/part/PartTableFilters.tsx:80
 msgid "Filter by parts which have low stock"
-msgstr "按库存少的零件筛选"
+msgstr "按库存少的试剂筛选"
 
 #: src/tables/part/PartTableFilters.tsx:86
 msgid "Filter by parts which have high stock"
-msgstr "筛选库存充足的零件"
+msgstr "筛选库存充足的试剂"
 
 #: src/tables/part/PartTableFilters.tsx:91
 msgid "Purchaseable"
@@ -13151,7 +13151,7 @@ msgstr "可采购"
 
 #: src/tables/part/PartTableFilters.tsx:92
 msgid "Filter by parts which are purchaseable"
-msgstr "按可采购的零件筛选"
+msgstr "按可采购的试剂筛选"
 
 #: src/tables/part/PartTableFilters.tsx:97
 msgid "Salable"
@@ -13159,15 +13159,15 @@ msgstr "可销售"
 
 #: src/tables/part/PartTableFilters.tsx:98
 msgid "Filter by parts which are salable"
-msgstr "按可出售的零件筛选"
+msgstr "按可出售的试剂筛选"
 
 #: src/tables/part/PartTableFilters.tsx:104
 msgid "Filter by parts which are virtual"
-msgstr "按虚拟零件筛选"
+msgstr "按虚拟试剂筛选"
 
 #: src/tables/part/PartTableFilters.tsx:110
 msgid "Filter by parts which are consumable"
-msgstr "筛选消耗类零件"
+msgstr "筛选消耗类试剂"
 
 #: src/tables/part/PartTableFilters.tsx:115
 msgid "Is Template"
@@ -13175,15 +13175,15 @@ msgstr "是模板"
 
 #: src/tables/part/PartTableFilters.tsx:116
 msgid "Filter by parts which are templates"
-msgstr "按模板部分筛选零件"
+msgstr "按模板部分筛选试剂"
 
 #: src/tables/part/PartTableFilters.tsx:121
 msgid "Is Variant"
-msgstr "是变体"
+msgstr "是规格"
 
 #: src/tables/part/PartTableFilters.tsx:122
 msgid "Filter by parts which are variants"
-msgstr "按变体零件筛选"
+msgstr "按试剂规格筛选"
 
 #: src/tables/part/PartTableFilters.tsx:127
 msgid "Is Revision"
@@ -13191,7 +13191,7 @@ msgstr "是否修订"
 
 #: src/tables/part/PartTableFilters.tsx:128
 msgid "Filter by parts which are revisions"
-msgstr "按修订零件筛选"
+msgstr "按修订试剂筛选"
 
 #: src/tables/part/PartTableFilters.tsx:132
 msgid "Has Revisions"
@@ -13199,23 +13199,23 @@ msgstr "有修订"
 
 #: src/tables/part/PartTableFilters.tsx:133
 msgid "Filter by parts which have revisions"
-msgstr "按有修订的零件筛选"
+msgstr "按有修订的试剂筛选"
 
 #: src/tables/part/PartTableFilters.tsx:138
 msgid "Filter by parts which have pricing information"
-msgstr "按有定价信息的零件筛选"
+msgstr "按有定价信息的试剂筛选"
 
 #: src/tables/part/PartTableFilters.tsx:144
 msgid "Filter by parts which have available stock"
-msgstr "按有可用库存的零件筛选"
+msgstr "按有可用库存的试剂筛选"
 
 #: src/tables/part/PartTableFilters.tsx:150
 msgid "Filter by parts which are on order"
-msgstr "按已订购零件筛选"
+msgstr "按已订购试剂筛选"
 
 #: src/tables/part/PartTableFilters.tsx:156
 msgid "Filter by parts to which the user is subscribed"
-msgstr "按用户订阅的零件筛选"
+msgstr "按用户订阅的试剂筛选"
 
 #: src/tables/part/PartTestResultTable.tsx:107
 #: src/tables/part/PartTestResultTable.tsx:185
@@ -13344,7 +13344,7 @@ msgstr "选择"
 
 #: src/tables/part/PartVariantTable.tsx:16
 msgid "Show active variants"
-msgstr "显示启用的变体"
+msgstr "显示启用的规格"
 
 #: src/tables/part/PartVariantTable.tsx:20
 msgid "Template"
@@ -13352,20 +13352,20 @@ msgstr "模板"
 
 #: src/tables/part/PartVariantTable.tsx:21
 msgid "Show template variants"
-msgstr "显示模板变体"
+msgstr "显示模板规格"
 
 #: src/tables/part/PartVariantTable.tsx:26
 msgid "Show virtual variants"
-msgstr "显示虚拟变体"
+msgstr "显示虚拟规格"
 
 #: src/tables/part/PartVariantTable.tsx:31
 msgid "Show trackable variants"
-msgstr "显示可跟踪变体"
+msgstr "显示可跟踪规格"
 
 #: src/tables/part/RelatedPartTable.tsx:105
 #: src/tables/part/RelatedPartTable.tsx:138
 msgid "Add Related Part"
-msgstr "添加关联零件"
+msgstr "添加关联试剂"
 
 #: src/tables/part/RelatedPartTable.tsx:109
 #~ msgid "Add related part"
@@ -13373,11 +13373,11 @@ msgstr "添加关联零件"
 
 #: src/tables/part/RelatedPartTable.tsx:120
 msgid "Delete Related Part"
-msgstr "删除关联零件"
+msgstr "删除关联试剂"
 
 #: src/tables/part/RelatedPartTable.tsx:127
 msgid "Edit Related Part"
-msgstr "编辑关联零件"
+msgstr "编辑关联试剂"
 
 #: src/tables/part/SelectionListTable.tsx:76
 #~ msgid "Edit Selection List"
@@ -13626,12 +13626,12 @@ msgstr "已安装"
 #: src/tables/purchasing/ManufacturerPartTable.tsx:103
 #: src/tables/purchasing/SupplierPartTable.tsx:126
 msgid "MPN"
-msgstr "制造商零件编号 (MPN)"
+msgstr "制造商试剂编号 (MPN)"
 
 #: src/tables/purchasing/ManufacturerPartParametricTable.tsx:47
 #: src/tables/purchasing/ManufacturerPartTable.tsx:162
 msgid "Show manufacturer parts for active internal parts."
-msgstr "显示当前内部零件对应的厂商零件信息。"
+msgstr "显示当前内部试剂对应的厂商试剂信息。"
 
 #: src/tables/purchasing/ManufacturerPartParametricTable.tsx:52
 #: src/tables/purchasing/ManufacturerPartTable.tsx:167
@@ -13641,7 +13641,7 @@ msgstr "添加制造商"
 #: src/tables/purchasing/ManufacturerPartParametricTable.tsx:53
 #: src/tables/purchasing/ManufacturerPartTable.tsx:169
 msgid "Show manufacturer parts for active manufacturers."
-msgstr "显示活动制造商零件。"
+msgstr "显示活动制造商试剂。"
 
 #: src/tables/purchasing/ManufacturerPartTable.tsx:63
 #~ msgid "Create Manufacturer Part"
@@ -13707,23 +13707,23 @@ msgstr "基础单位"
 
 #: src/tables/purchasing/SupplierPartTable.tsx:239
 msgid "Add supplier part"
-msgstr "添加供应商零件"
+msgstr "添加供应商试剂"
 
 #: src/tables/purchasing/SupplierPartTable.tsx:247
 msgid "Import supplier part"
-msgstr "导入供应商零件"
+msgstr "导入供应商试剂"
 
 #: src/tables/purchasing/SupplierPartTable.tsx:263
 msgid "Show active supplier parts"
-msgstr "显示活动供应商零件"
+msgstr "显示活动供应商试剂"
 
 #: src/tables/purchasing/SupplierPartTable.tsx:268
 msgid "Show primary supplier parts"
-msgstr "显示主要供应商零件"
+msgstr "显示主要供应商试剂"
 
 #: src/tables/purchasing/SupplierPartTable.tsx:273
 msgid "Show active internal parts"
-msgstr "显示活动内部零件"
+msgstr "显示活动内部试剂"
 
 #: src/tables/purchasing/SupplierPartTable.tsx:277
 msgid "Active Supplier"
@@ -13735,11 +13735,11 @@ msgstr "显示活跃供应商"
 
 #: src/tables/purchasing/SupplierPartTable.tsx:283
 msgid "Show supplier parts with stock"
-msgstr "显示供应商零件库存"
+msgstr "显示供应商试剂库存"
 
 #: src/tables/purchasing/SupplierPartTable.tsx:288
 msgid "Show supplier parts on order"
-msgstr "显示已订购的供应商零件"
+msgstr "显示已订购的供应商试剂"
 
 #: src/tables/purchasing/SupplierPriceBreakTable.tsx:163
 msgid "The quantity is the number of supplier packs which must be purchased for this price break to apply."
@@ -14185,7 +14185,7 @@ msgstr "出库"
 
 #: src/tables/settings/ErrorTable.tsx:67
 msgid "Traceback"
-msgstr "Traceback"
+msgstr "错误堆栈"
 
 #: src/tables/settings/ErrorTable.tsx:104
 msgid "When"
@@ -14720,7 +14720,7 @@ msgstr "图标"
 
 #: src/tables/stock/StockItemTable.tsx:127
 msgid "Inherited from location"
-msgstr ""
+msgstr "继承自所在位置"
 
 #: src/tables/stock/StockItemTable.tsx:207
 msgid "Stocktake Date"
@@ -14728,11 +14728,11 @@ msgstr "盘点日期"
 
 #: src/tables/stock/StockItemTable.tsx:226
 msgid "Show stock for active parts"
-msgstr "显示启用零件的库存"
+msgstr "显示启用试剂的库存"
 
 #: src/tables/stock/StockItemTable.tsx:237
 msgid "Show stock for assembled parts"
-msgstr "显示已组装零件的库存"
+msgstr "显示已组装试剂的库存"
 
 #: src/tables/stock/StockItemTable.tsx:242
 msgid "Show items which have been allocated"
@@ -15035,7 +15035,7 @@ msgstr "按位置类型筛选"
 
 #: src/tables/stock/StockLocationTable.tsx:123
 msgid "Inherited from parent location"
-msgstr ""
+msgstr "继承自上级位置"
 
 #: src/tables/stock/StockLocationTable.tsx:130
 #: src/tables/stock/StockLocationTable.tsx:186
@@ -15174,8 +15174,17 @@ msgstr "已归还"
 msgid "Stock item checked out"
 msgstr "已领用"
 
-msgid "Return this item to its original location?"
-msgstr "确认归还至原库位？"
+msgid "Change Return Location"
+msgstr "变更本次应归柜层"
+
+msgid "Only the return location changes. The bottle remains checked out."
+msgstr "只变更本次应归柜层。瓶子仍由当前领用人持有，不计入新柜现存。"
+
+msgid "Return location updated"
+msgstr "已变更本次应归柜层"
+
+msgid "Return this bottle to its expected return location?"
+msgstr "确认将这瓶试剂归还到本次应归柜层？"
 
 msgid "Check out this bottle?"
 msgstr "确认领用这瓶试剂？"
@@ -15187,7 +15196,7 @@ msgid "Confirm Opening"
 msgstr "确认开封"
 
 msgid "Bottle opened"
-msgstr "已标记开封"
+msgstr "已开封"
 
 msgid "Record the first opening of this bottle?"
 msgstr "确认记录此瓶的首次开封？"
@@ -15239,3 +15248,126 @@ msgstr "没有符合条件的试剂瓶"
 
 msgid "This item is on loan"
 msgstr "此瓶正在领用中"
+
+msgid "Archive"
+msgstr "归档"
+
+msgid "Assign Project Code"
+msgstr "指定项目代码"
+
+msgid "Could not load the class summary"
+msgstr "无法加载同类库存汇总"
+
+msgid "Failed to update the scan display"
+msgstr "无法更新扫码显示设置"
+
+msgid "If stock has already been allocated for these build outputs, this may result in over-allocation."
+msgstr "如果已为这些产出分配库存，再次分配可能超出所需数量。"
+
+msgid "In Warehouse"
+msgstr "全库对照"
+
+msgid "Item already scanned - details refreshed"
+msgstr "已扫过此项，详情已刷新"
+
+msgid "Log off and sign in again, then enter a code from your authenticator app."
+msgstr "请退出后重新登录，并输入身份验证器中的验证码。"
+
+msgid "Multi-factor authentication is already set up"
+msgstr "已设置多因素身份验证"
+
+msgid "Regional Locale"
+msgstr "地区格式"
+
+msgid "Same Class Stock"
+msgstr "同类库存"
+
+msgid "Same class total"
+msgstr "同类合计"
+
+msgid "Scan Display"
+msgstr "扫码显示"
+
+msgid "Scope: this location and its sublocations. The warehouse column counts bottles held anywhere."
+msgstr "统计此位置及其下级位置。「全库对照」列显示全库中相同规格、使用状态和领用状态的瓶数。"
+
+msgid "Select project code for received items"
+msgstr "选择到货库存的项目代码"
+
+msgid "Show on scan"
+msgstr "扫码时显示"
+
+msgid "Show stock items with an assigned project code"
+msgstr "显示已指定项目代码的库存项"
+
+msgid "System default"
+msgstr "系统默认"
+
+msgid "The authenticator registration could not be started."
+msgstr "无法开始绑定身份验证器。"
+
+msgid "Total"
+msgstr "合计"
+
+msgid "Untracked stock will be automatically allocated to this build order for the completed quantity."
+msgstr "按已完成数量自动向此生产单分配非追踪库存。"
+
+msgid "Whole warehouse: packaging specifications of the same template are merged."
+msgstr "全库按同一试剂模板汇总不同包装规格的瓶数。"
+
+msgid "Your account already has an authenticator app registered, but this session has not been verified with it."
+msgstr "此账号已绑定身份验证器，但当前会话尚未通过验证。"
+
+msgid "Download SDS"
+msgstr "下载 SDS"
+
+msgid "Mark as SDS"
+msgstr "标为 SDS"
+
+msgid "No SDS available"
+msgstr "暂无 SDS"
+
+msgid "Remove SDS designation"
+msgstr "取消 SDS 标记"
+
+msgid "SDS"
+msgstr "SDS"
+
+msgid "SDS (Safety Data Sheet)"
+msgstr "SDS（化学品安全技术说明书）"
+
+msgid "SDS designation update failed"
+msgstr "更新 SDS 标记失败"
+
+msgid "SDS upload failed"
+msgstr "SDS 上传失败"
+
+msgid "SDS uploaded"
+msgstr "SDS 上传成功"
+
+msgid "Shared by all bottles of this specification."
+msgstr "同一规格的所有试剂瓶共用此 SDS。"
+
+msgid "Stockroom borrower"
+msgstr "库房领用员"
+
+msgid "Stockroom maintainer"
+msgstr "库房维护员"
+
+msgid "Stockroom members"
+msgstr "库房成员"
+
+msgid "Stockroom reader"
+msgstr "库房查询员"
+
+msgid "Upload SDS"
+msgstr "上传 SDS"
+
+msgid "View SDS"
+msgstr "查看 SDS"
+
+msgid "Keep form open"
+msgstr "保持表单打开"
+
+msgid "Keep form open after submitting"
+msgstr "提交后保留表单，方便继续录入"

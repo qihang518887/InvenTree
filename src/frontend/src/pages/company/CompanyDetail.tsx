@@ -101,7 +101,7 @@ export default function CompanyDetail(props: Readonly<CompanyDetailProps>) {
         icon: <IconPackageExport />,
         hidden:
           !company?.is_supplier ||
-          !user?.hasViewVisible(UserRoles.purchase_order),
+          !user.hasViewPermission(ModelType.supplierpart),
         content: company?.pk && <SupplierPartTable supplierId={company.pk} />
       },
       {
@@ -110,7 +110,7 @@ export default function CompanyDetail(props: Readonly<CompanyDetailProps>) {
         icon: <IconBuildingWarehouse />,
         hidden:
           !company?.is_manufacturer ||
-          !user?.hasViewVisible(UserRoles.purchase_order),
+          !user.hasViewPermission(ModelType.manufacturerpart),
         content: company?.pk && (
           <ManufacturerPartTable manufacturerId={company.pk} />
         )
@@ -233,15 +233,15 @@ export default function CompanyDetail(props: Readonly<CompanyDetailProps>) {
         tooltip={t`Company Actions`}
         actions={[
           EditItemAction({
-            hidden: !user.hasChangeRole(UserRoles.purchase_order),
+            hidden: !user.hasChangePermission(ModelType.company),
             onClick: () => editCompany.open()
           }),
           DuplicateItemAction({
-            hidden: !user.hasAddRole(UserRoles.purchase_order),
+            hidden: !user.hasAddPermission(ModelType.company),
             onClick: () => duplicateCompany.open()
           }),
           DeleteItemAction({
-            hidden: !user.hasDeleteRole(UserRoles.purchase_order),
+            hidden: !user.hasDeletePermission(ModelType.company),
             onClick: () => deleteCompany.open()
           })
         ]}

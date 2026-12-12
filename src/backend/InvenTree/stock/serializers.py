@@ -30,6 +30,7 @@ import stock.status_codes
 from audit.helpers import audit_event, write_batched
 from build.serializers_brief import BuildBriefSerializer
 from common.settings import get_global_setting
+from stock.generators import bottle_serial_input
 from generic.states.fields import InvenTreeCustomStatusSerializerMixin
 from importer.registry import register_importer
 from InvenTree.fields import PrefetchedPrimaryKeyRelatedField
@@ -910,7 +911,7 @@ class SerializeStockItemSerializer(serializers.Serializer):
 
         # Ensure the serial numbers are valid!
         quantity = data['quantity']
-        serial_numbers = data['serial_numbers']
+        serial_numbers = data['serial_numbers'] = bottle_serial_input(item.part, data['serial_numbers'], quantity)
 
         try:
             serials = InvenTree.helpers.extract_serial_numbers(
@@ -921,6 +922,9 @@ class SerializeStockItemSerializer(serializers.Serializer):
             )
         except DjangoValidationError as e:
             raise ValidationError({'serial_numbers': e.messages})
+
+        if any(sn.endswith('+') for sn in serials) and get_global_setting('STOCK_BOTTLE_WORKSPACE'):
+            raise ValidationError({'serial_numbers': _('Invalid serial number')})
 
         existing = item.part.find_conflicting_serial_numbers(serials)
 
@@ -2228,6 +2232,14 @@ class StockBottleClassSummarySerializer(serializers.Serializer):
     opened = serializers.IntegerField()
     total = serializers.IntegerField()
     parts = StockBottleClassPartSerializer(many=True)
+
+
+class StockLoanReturnLocationSerializer(serializers.Serializer):
+    """Select a stock-holding destination for an active loan."""
+
+    location = serializers.PrimaryKeyRelatedField(
+        queryset=StockLocation.objects.filter(structural=False), label=_('Location')
+    )
 
 
 class StockBottleActionSerializer(serializers.Serializer):

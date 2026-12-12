@@ -1,0 +1,65 @@
+# Local API only. Run from the repository root with docker compose -f compose.stockroom.yaml.
+name: inventree-stockroom-local
+
+x-backend: &backend
+  image: inventree-stockroom-local:dev
+  pull_policy: never
+  env_file: contrib/container/docker.dev.env
+  environment:
+    INVENTREE_SITE_URL: http://127.0.0.1:8000
+    INVENTREE_STOCKROOM: 'True'
+    INVENTREE_LANGUAGE: zh-hans
+    INVENTREE_AUTO_UPDATE: 'False'
+    INVENTREE_PY_ENV: ''
+    INVENTREE_BACKGROUND_WORKERS: '1'
+    PYTHONDONTWRITEBYTECODE: '1'
+  volumes:
+    - ./src/backend:/home/inventree/src/backend:ro
+    - ./tasks.py:/home/inventree/tasks.py:ro
+    - ./contrib/container:/home/inventree/contrib/container:ro
+    - app-data:/home/inventree/data
+
+services:
+  inventree-dev-db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: pguser
+      POSTGRES_PASSWORD: pgpassword
+      POSTGRES_DB: inventree
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'pguser', '-d', 'inventree']
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  api:
+    <<: *backend
+    build:
+      context: .
+      dockerfile: contrib/container/Dockerfile
+      target: dev
+      args:
+        BUILDER_BASE: inventree_base
+    depends_on:
+      inventree-dev-db:
+        condition: service_healthy
+    command: ['bash', '-ec', 'cd src/backend/InvenTree && python manage.py migrate --noinput && exec python manage.py runserver 0.0.0.0:8000 --noreload']
+    ports:
+      - '127.0.0.1:8000:8000'
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', 'http://127.0.0.1:8000/api/']
+      interval: 15s
+      start_period: 180s
+      timeout: 10s
+      retries: 5
+  worker:
+    <<: *backend
+    depends_on:
+      api:
+        condition: service_healthy
+    command: ['invoke', 'worker']
+
+volumes:
+  pg-data:
+  app-data:
