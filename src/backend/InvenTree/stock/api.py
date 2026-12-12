@@ -167,7 +167,10 @@ class StockItemLoan(StockItemWorkflowAction):
     @extend_schema(request=None, responses={204: None})
     def post(self, request, pk, returning=False):
         """Set or clear the active loan and record the movement in stock history."""
-        record_loan(self.get_object(), request.user, returning=returning)
+        record_loan(
+            self.get_object(), request.user, returning=returning,
+            confirmation=request.data if returning and isinstance(request.data, dict) else {},
+        )
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

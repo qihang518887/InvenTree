@@ -50,6 +50,26 @@ def enforce_bottle_ownership(item, user):
         raise PermissionDenied()
 
 
+def confirm_inactive_return(item, user, confirmation):
+    """Only a lead can receive a disabled account's bottle, never a stale loan."""
+    from django.contrib.auth import get_user_model
+
+    from users.stockroom_permissions import is_stockroom_lead
+
+    if not (
+        settings.STOCKROOM_PROFILE and user.is_staff and is_stockroom_lead(user)
+        and check_user_role(user, 'stock', 'change')
+        and confirmation.get('inactive_borrower') == item.loaned_to_id
+        and item.loan_return_location_id
+        and confirmation.get('expected_location') == item.loan_return_location_id
+    ):
+        raise PermissionDenied()
+    borrower = get_user_model().objects.select_for_update().get(pk=item.loaned_to_id)
+    if borrower.is_active:
+        raise PermissionDenied()
+    return borrower
+
+
 def validate_receipt(request):
     """Only complete new serialized bottles, not arbitrary native stock records."""
     from part.models import Part

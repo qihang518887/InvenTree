@@ -109,7 +109,7 @@ class Command(BaseCommand):
         # Company identity and label printing do not require purchasing or system administration.
         for app, model, actions in [('company', 'company', ('view', 'add', 'change')), ('report', 'labeltemplate', ('view',))]:
             user.user_permissions.add(*Permission.objects.filter(content_type__app_label=app, codename__in=[f'{action}_{model}' for action in actions]))
-        for key in ('LOGIN_MAIL_REQUIRED', 'LOGIN_SIGNUP_MAIL_TWICE'):
+        for key in ('LOGIN_MAIL_REQUIRED', 'LOGIN_SIGNUP_MAIL_TWICE', 'AUDIT_LOG_DELETE_OLD_ENTRIES'):
             set_global_setting(key, False)
         for key in ('BARCODE_ENABLE', 'STOCK_BOTTLE_WORKSPACE', 'STOCK_ENABLE_EXPIRY', 'AUDIT_LOG_ENABLED'):
             set_global_setting(key, True)

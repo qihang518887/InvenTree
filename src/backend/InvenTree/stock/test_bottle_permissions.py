@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from django.contrib.auth.models import Group, User
 from django.core.management import call_command
-from django.test import TestCase, override_settings
+from django.test import TestCase, TransactionTestCase, override_settings, skipUnlessDBFeature
 from rest_framework.test import APIClient
 
 from InvenTree.unit_test import stock_events
@@ -15,6 +15,51 @@ from stock.bottle_permissions import BORROW
 from stock.models import StockItem, StockLocation
 from users.stockroom_members import ROLES
 from users.tasks import update_group_roles
+
+
+@skipUnlessDBFeature('has_select_for_update')
+@override_settings(STOCKROOM_PROFILE=True)
+class BottleReceiptRaceTest(TransactionTestCase):
+    def test_same_suggestion_across_both_endpoints(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+
+        from django.db import connections
+
+        with patch.dict(os.environ, INVENTREE_STOCKROOM_INITIAL_PASSWORD='Test-only-8TZp!w3r'):
+            call_command('initstockroom', '--native-admin')
+        member = User.objects.create_user('receiving-member')
+        member.groups.add(Group.objects.get(name=ROLES['borrower']))
+        lead = User.objects.get(username='stockroom-manager')
+        part = Part.objects.create(name='Race', IPN='RACE_500', trackable=True)
+        shelf = StockLocation.objects.create(name='Shelf')
+        barrier = Barrier(2, timeout=15)
+
+        def submit(user, path):
+            try:
+                api = APIClient()
+                api.force_authenticate(user)
+                serial = api.get(f'/api/part/{part.pk}/serial-numbers/').data['next']
+                barrier.wait()
+                response = api.post(path, {
+                    'part': part.pk, 'serial_numbers': serial, 'quantity': 1,
+                    'location': shelf.pk, 'batch': user.username,
+                }, format='json')
+                return serial, response.status_code, user
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            first = pool.submit(submit, member, '/api/stock/receive-bottles/')
+            second = pool.submit(submit, lead, '/api/stock/')
+            results = [first.result(), second.result()]
+        self.assertEqual(results[0][0], results[1][0])
+        self.assertCountEqual([r[1] for r in results], [201, 400])
+        winner = next(user for _, status, user in results if status == 201)
+        item = StockItem.objects.get(part=part)
+        self.assertEqual(item.serial, results[0][0])
+        self.assertEqual(item.batch, winner.username)
+        self.assertEqual(stock_events(item).get().actor_id, winner.pk)
 
 
 @override_settings(STOCKROOM_PROFILE=True)
@@ -27,6 +72,84 @@ class BottlePermissionsTest(TestCase):
         self.member = User.objects.create_user('stock-member')
         self.member.groups.add(self.group)
         self.api.force_authenticate(self.member)
+
+    def test_inactive_borrower_handover(self):
+        lead = User.objects.get(username='stockroom-manager')
+        senior = User.objects.create_user('senior', is_staff=True)
+        senior.groups.set(lead.groups.all())
+        part = Part.objects.create(name='Handover', trackable=True)
+        shelf = StockLocation.objects.create(name='Return shelf')
+        items = []
+        for i in range(3):
+            item = StockItem.objects.create(part=part, quantity=1, serial=str(i + 1), location=shelf)
+            items.append(item)
+            url = f'/api/stock/{item.pk}/'
+            self.assertEqual(self.api.post(url + 'checkout/').status_code, 204)
+            for action in ('open', 'exhaust')[:i]:
+                self.assertEqual(self.api.post(url + 'bottle/', {'action': action}).status_code, 204)
+
+        self.member.groups.clear()
+        self.api.force_authenticate(User.objects.get(pk=self.member.pk))
+        self.assertEqual(self.api.post(url + 'checkin/').status_code, 403)
+        self.api.force_authenticate(lead)
+        data = {'inactive_borrower': self.member.pk, 'expected_location': shelf.pk}
+        self.assertEqual(self.api.post(url + 'checkin/', data, format='json').status_code, 403)
+        self.member.is_active = False
+        self.member.save()
+        self.assertFalse(self.api.get(f'/api/user/{self.member.pk}/').data['is_active'])
+        for i, item in enumerate(items):
+            checkin = f'/api/stock/{item.pk}/checkin/'
+            before = stock_events(item).count()
+            self.api.force_authenticate(senior)
+            self.assertEqual(self.api.post(checkin, data, format='json').status_code, 403)
+            self.api.force_authenticate(lead)
+            for invalid in ({}, {**data, 'inactive_borrower': senior.pk}, {**data, 'expected_location': -1}):
+                self.assertEqual(self.api.post(checkin, invalid, format='json').status_code, 403)
+            self.assertEqual(stock_events(item).count(), before)
+            self.assertEqual(self.api.post(checkin, data, format='json').status_code, 204)
+            item.refresh_from_db()
+            self.assertIsNone(item.loaned_to_id)
+            self.assertIsNone(item.loan_return_location_id)
+            self.assertEqual(item.location_id, shelf.pk)
+            self.assertEqual(bool(item.opened_at), i > 0)
+            self.assertEqual(bool(item.empty_returned_at), i == 2)
+            self.assertFalse(item.bottle_archived_at)
+            event = stock_events(item).last()
+            self.assertEqual(event.actor_id, lead.pk)
+            self.assertIn(self.member.username, event.notes)
+            self.assertIn('停用', event.notes)
+            self.assertEqual(self.api.post(checkin, data, format='json').status_code, 400)
+            self.assertEqual(stock_events(item).count(), before + 1)
+
+    def test_receipt_retry_and_overlapping_batch(self):
+        """An uncertain result must be reconciled with the exact original serial."""
+        part = Part.objects.create(name='Retry', IPN='LAB_500', trackable=True)
+        shelf = StockLocation.objects.create(name='Shelf')
+        serial = 'LAB_500_0002'
+        payload = {'part': part.pk, 'serial_numbers': serial, 'quantity': 1,
+                   'location': shelf.pk, 'batch': 'original'}
+        receive = '/api/stock/receive-bottles/'
+        self.assertEqual(self.api.post(receive, payload, format='json').status_code, 201)
+        item = StockItem.objects.get(part=part)
+        events = stock_events(item).count()
+        self.assertGreater(events, 0)
+        for batch in ('original', 'different'):
+            retry = self.api.post(receive, {**payload, 'batch': batch}, format='json')
+            self.assertEqual(retry.status_code, 400)
+        page = self.api.get('/api/stock/', {'serial': serial, 'part': part.pk, 'limit': 2}).data
+        rows = page['results'] if isinstance(page, dict) else page
+        self.assertEqual([(r['part'], r['serial'], r['batch']) for r in rows],
+                         [(part.pk, serial, 'original')])
+        self.api.force_authenticate(User.objects.get(username='stockroom-manager'))
+        batch = {**payload, 'quantity': 3, 'serial_numbers': 'LAB_500_0001'}
+        self.assertEqual(self.api.post('/api/stock/', batch, format='json').status_code, 400)
+        self.assertEqual(StockItem.objects.get(part=part), item)
+        self.assertEqual(stock_events(item).count(), events)
+        batch['serial_numbers'] = 'LAB_500_0003'
+        response = self.api.post('/api/stock/', batch, format='json')
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(self.api.post('/api/stock/', batch, format='json').status_code, 400)
+        self.assertEqual(StockItem.objects.filter(part=part).count(), 4)
 
     def test_upgrade(self):
         group = self.group
@@ -106,6 +229,9 @@ class BottlePermissionsTest(TestCase):
         self.assertEqual(stock_events(item).count(), count)
         self.api.force_authenticate(maintainer)
         self.assertEqual(post(url + 'bottle/', {'action': 'archive'}).status_code, 204)
+        self.assertNotEqual(self.api.get(f'/api/part/{part.pk}/serial-numbers/').data['next'], serial)
+        self.assertEqual(post('/api/stock/', payload).status_code, 400)
+        self.assertEqual(StockItem.objects.get(part=part).pk, item.pk)
         reader = User.objects.create_user('reader')
         reader.groups.add(Group.objects.get(name=ROLES['reader']))
         self.api.force_authenticate(reader)
