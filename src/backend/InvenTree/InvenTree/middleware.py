@@ -171,6 +171,19 @@ class AuthRequiredMiddleware:
         """Save response object."""
         self.get_response = get_response
 
+    def process_view(self, request, view_func, view_args, view_kwargs):
+        """Stockroom staff manage users via the REST API, not Django admin."""
+        if (
+            settings.STOCKROOM_PROFILE
+            and request.resolver_match.namespace == 'admin'
+            and request.resolver_match.url_name not in ('login', 'logout')
+            and request.user.is_authenticated
+            and not request.user.is_superuser
+        ):
+            from django.core.exceptions import PermissionDenied
+
+            raise PermissionDenied
+
     def check_token(self, request) -> bool:
         """Check if the user is authenticated via token."""
         if token := get_api_token(request):

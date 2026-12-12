@@ -25,6 +25,10 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument('--username', default='stockroom-manager')
+        parser.add_argument(
+            '--native-admin', action='store_true',
+            help='Create a staff lead with native user and group management on first setup',
+        )
 
     @transaction.atomic
     def handle(self, *args, username, **options):
@@ -47,10 +51,14 @@ class Command(BaseCommand):
             if not password or password != getpass.getpass('Confirm password: '):
                 raise CommandError('Passwords must match and must not be empty.')
         validate_password(password, users.model(username=username))
-        user = users.create_user(username=username, password=password)
+        native_admin = options['native_admin']
+        user = users.create_user(username=username, password=password, is_staff=native_admin)
         UserProfile.objects.get_or_create(user=user)
         group = Group.objects.create(name=name)
-        for role in ('part_category', 'part', 'stock_location', 'stock'):
+        roles = ['part_category', 'part', 'stock_location', 'stock']
+        if native_admin:
+            roles.append('admin')
+        for role in roles:
             RuleSet.objects.update_or_create(group=group, name=role, defaults={'can_view': True, 'can_add': True, 'can_change': True})
         update_group_roles(group)
         user.groups.add(group)

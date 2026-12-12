@@ -298,16 +298,20 @@ export function UserTable({
   // Row Actions
   const [selectedUser, setSelectedUser] = useState<number>(-1);
 
+  const stockroom = useServerApiState((state) => state.server?.settings?.stockroom_profile);
   const rowActions = useCallback(
     (record: UserDetailI): RowAction[] => {
       const staff: boolean = user.isStaff() || user.isSuperuser();
+      const delegated = stockroom && !user.isSuperuser();
+      const canEdit = staff && user.hasChangePermission(ModelType.user)
+        && !(delegated && record.is_superuser);
       return [
         RowEditAction({
           onClick: () => openDetailDrawer(record.pk),
-          hidden: !staff || !user.hasChangePermission(ModelType.user)
+          hidden: !canEdit
         }),
         RowDeleteAction({
-          hidden: !staff || !user.hasDeletePermission(ModelType.user),
+          hidden: !!delegated || !staff || !user.hasDeletePermission(ModelType.user),
           onClick: () => {
             setSelectedUser(record.pk);
             deleteUser.open();
@@ -328,7 +332,7 @@ export function UserTable({
             setSelectedUser(record.pk);
             setPassword.open();
           },
-          hidden: !user.isSuperuser()
+          hidden: !user.isSuperuser() && !(stockroom && canEdit && !record.is_staff)
         },
         {
           icon: <IconLock />,
@@ -338,7 +342,7 @@ export function UserTable({
             await setUserActiveState(record.pk, false);
             table.refreshTable();
           },
-          hidden: !record.is_active
+          hidden: !record.is_active || (!!delegated && !canEdit)
         },
         {
           icon: <IconLockOpen />,
@@ -348,11 +352,11 @@ export function UserTable({
             await setUserActiveState(record.pk, true);
             table.refreshTable();
           },
-          hidden: record.is_active
+          hidden: record.is_active || (!!delegated && !canEdit)
         }
       ];
     },
-    [user]
+    [user, stockroom]
   );
 
   const deleteUser = useDeleteApiFormModal({
@@ -375,7 +379,7 @@ export function UserTable({
     title: t`Set Password`,
     fields: {
       password: { field_type: 'password' },
-      override_warning: {}
+      ...(!stockroom || user.isSuperuser() ? { override_warning: {} } : {})
     },
     successMessage: t`Password updated`
   });

@@ -631,6 +631,10 @@ class UserCreateSerializer(ExtendedUserSerializer):
     def get_fields(self):
         fields = super().get_fields()
         if settings.STOCKROOM_PROFILE:
+            for name in ('email', 'first_name', 'last_name'):
+                fields[name].required = False
+            for name in ('is_staff', 'is_superuser'):
+                fields[name].read_only = True
             fields['password'] = serializers.CharField(
                 write_only=True, required=False, allow_blank=True,
                 trim_whitespace=False, style={'input_type': 'password'},
