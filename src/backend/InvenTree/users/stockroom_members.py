@@ -60,12 +60,14 @@ class StockroomMembers(APIView):
         if not role or user.user_permissions.exclude(codename=MEMBER, content_type__app_label='auth').exclude(pk__in=source_permissions(role)).exists():
             return None
         # Never administer a member whose native role has been elevated separately.
-        allowed = set()
+        from stock.bottle_permissions import BORROW
+
+        allowed = {('stock', BORROW)} if role == 'borrower' else set()
         models = get_ruleset_models()
         for scope in ('part_category', 'part', 'stock_location', 'stock'):
             for model in models[scope]:
                 app, name = model.split('_', 1)
-                actions = ('view', 'add', 'change') if role == 'maintainer' else ('view', 'change') if role == 'borrower' and scope == 'stock' else ('view',)
+                actions = ('view', 'add', 'change') if role == 'maintainer' else ('view',)
                 allowed.update((app, f'{action}_{name}') for action in actions)
         for app, child in RULESET_CHANGE_INHERIT:
             allowed.update((app, f'{action}_{child}') for action in ('view', 'add', 'change') if (app, f'{action}_{app}') in allowed)

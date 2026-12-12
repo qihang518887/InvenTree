@@ -30,6 +30,7 @@ import stock.status_codes
 from audit.helpers import audit_event, write_batched
 from build.serializers_brief import BuildBriefSerializer
 from common.settings import get_global_setting
+from stock.bottle_expiry import ORIGINAL_EXPIRY_SOURCE, bottle_expiry_due
 from stock.generators import bottle_serial_input
 from generic.states.fields import InvenTreeCustomStatusSerializerMixin
 from importer.registry import register_importer
@@ -362,6 +363,8 @@ class StockItemSerializer(
             'exhausted_at',
             'empty_returned_at',
             'bottle_archived_at',
+            'bottle_expiry_due',
+            'pre_open_expiry_date',
             'belongs_to',
             'build',
             'consumed_by',
@@ -450,6 +453,16 @@ class StockItemSerializer(
         label=_('Parent Item'),
         help_text=_('Parent stock item'),
     )
+
+    bottle_expiry_due = serializers.SerializerMethodField()
+    pre_open_expiry_date = serializers.CharField(
+        source=ORIGINAL_EXPIRY_SOURCE, read_only=True, default=None
+    )
+
+    def get_bottle_expiry_due(self, obj) -> bool:
+        """Indicate when to review a bottle without changing stock availability."""
+        # Bulk receipt responses also serialize validated input dictionaries.
+        return isinstance(obj, StockItem) and bottle_expiry_due(obj)
 
     loan_return_location_detail = OptionalField(
         serializer_class=LocationBriefSerializer,

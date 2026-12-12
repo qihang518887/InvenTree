@@ -7,7 +7,6 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.db.models import Count, F, Model, Q
 from django.urls import include, path
-from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 import django_filters.rest_framework.filters as rest_filters
@@ -60,6 +59,8 @@ from InvenTree.mixins import (
 )
 from InvenTree.serializers import EmptySerializer, apply_duplicate_copy_options
 from part.models import BomItem, Part, PartCategory
+from stock.bottle_permissions import BottleActionPermission, BottleMember, validate_receipt
+from stock.bottle_workflow import record_bottle_action, record_loan, redirect_loan
 from stock.generators import bottle_serial_input, generate_batch_code, generate_serial_number
 from stock.models import (
     StockItem,
@@ -142,75 +143,31 @@ class StockItemContextMixin(ActionLockMixin):
 
 
 class StockItemWorkflowAction(StockItemContextMixin, GenericAPIView):
-    """Use stock change permissions for locked bottle actions."""
+    """Default locked actions to maintenance unless explicitly opened to borrowers."""
+
+    def member_action_allowed(self, request):
+        return False
 
     queryset = StockItem.objects.all()
     permission_classes = [
         IsAuthenticated,
-        InvenTree.permissions.RolePermission,
+        BottleActionPermission,
         InvenTree.permissions.InvenTreeTokenMatchesOASRequirements,
     ]
-
-    @staticmethod
-    def enforce_bottle_ownership(item: StockItem, user):
-        """Preserve opt-in ownership checks for the custom workflow only."""
-        if user.is_superuser or not get_global_setting('STOCK_OWNERSHIP_CONTROL'):
-            return
-
-        owner = item.get_item_owner()
-        if owner is not None and not owner.is_user_allowed(user, include_group=True):
-            raise PermissionDenied()
 
 
 class StockItemLoan(StockItemWorkflowAction):
     """Check out or return an entire stock item without adjusting its quantity."""
+
+    def member_action_allowed(self, request):
+        return True
 
     serializer_class = EmptySerializer
 
     @extend_schema(request=None, responses={204: None})
     def post(self, request, pk, returning=False):
         """Set or clear the active loan and record the movement in stock history."""
-        item = self.get_object()
-        code = StockHistoryCode.STOCK_MOVE
-
-        if returning:
-            if not item.loaned_to_id:
-                raise ValidationError(_('Stock item is not checked out'))
-            if item.loaned_to_id != request.user.pk:
-                raise PermissionDenied(
-                    _('Only the borrower can return this stock item')
-                )
-
-            item.location_id = item.loan_return_location_id
-            item.loaned_to = None
-            item.loan_return_location = None
-            notes = _('Stock item returned by borrower')
-            if item.exhausted_at:
-                item.empty_returned_at = timezone.now()
-                code = StockHistoryCode.EMPTY_BOTTLE_RETURNED
-                notes = _('Empty bottle handed back by borrower')
-        else:
-            if not item.serialized:
-                raise ValidationError(_('Only serialized bottles can be checked out'))
-            self.enforce_bottle_ownership(item, request.user)
-            if item.loaned_to_id or not item.location_id or not item.in_stock:
-                raise ValidationError(_('Stock item is not available to check out'))
-            if item.allocation_count():
-                raise ValidationError(_('Allocated stock cannot be checked out'))
-
-            item.loan_return_location_id = item.location_id
-            item.loaned_to = request.user
-            item.location = None
-            notes = _('Stock item checked out')
-
-        with item.tracking_event(
-            code,
-            request.user,
-            deltas={'location': item.location},
-            notes=str(notes),
-        ):
-            item.save(add_note=False)
-
+        record_loan(self.get_object(), request.user, returning=returning)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -224,22 +181,7 @@ class StockItemLoanReturnLocation(StockItemWorkflowAction):
         """Change only the return destination, under the same row lock as check-in."""
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        item = self.get_object()
-        if not item.serialized:
-            raise ValidationError(_('Bottle actions require a serialized bottle'))
-        if not item.loaned_to_id:
-            raise ValidationError(_('Stock item is not checked out'))
-
-        location = serializer.validated_data['location']
-        if item.loan_return_location_id != location.pk:
-            with item.tracking_event(
-                StockHistoryCode.STOCK_UPDATE,
-                request.user,
-                notes=str(_('Loan return location changed')),
-            ):
-                item.loan_return_location = location
-                item.save(update_fields=['loan_return_location'])
-
+        redirect_loan(self.get_object(), request.user, serializer.validated_data['location'])
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -248,55 +190,15 @@ class StockItemBottle(StockItemWorkflowAction):
 
     serializer_class = StockSerializers.StockBottleActionSerializer
 
+    def member_action_allowed(self, request):
+        return isinstance(request.data, dict) and request.data.get('action') in ('open', 'exhaust')
+
     @extend_schema(responses={204: None})
     def post(self, request, pk):
         """Apply the bottle action without replacing the original inventory record."""
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        action = serializer.validated_data['action']
-        item = self.get_object()
-        user = request.user
-
-        if action == 'archive':
-            self.enforce_bottle_ownership(item, user)
-            if not item.serialized:
-                raise ValidationError(_('Bottle actions require a serialized bottle'))
-            if not item.empty_returned_at or item.bottle_archived_at:
-                raise ValidationError(
-                    _('Only a returned, unarchived empty bottle can be archived')
-                )
-
-            with item.tracking_event(
-                StockHistoryCode.BOTTLE_ARCHIVED, user, deltas={'location': None}
-            ):
-                item.bottle_archived_at = timezone.now()
-                item.location = None
-                item.save()
-        else:
-            if item.loaned_to_id != user.pk:
-                raise PermissionDenied(_('Only the borrower can change bottle state'))
-            if not item.serialized:
-                raise ValidationError(_('Bottle actions require a serialized bottle'))
-
-            if action == 'open':
-                if item.opened_at:
-                    raise ValidationError(_('This bottle is already open'))
-
-                with item.tracking_event(StockHistoryCode.BOTTLE_OPENED, user):
-                    item.opened_at = timezone.now()
-                    item.save()
-            elif action == 'exhaust':
-                if not item.opened_at:
-                    raise ValidationError(
-                        _('Open the bottle before marking it exhausted')
-                    )
-                if item.exhausted_at:
-                    raise ValidationError(_('This bottle is already exhausted'))
-
-                with item.tracking_event(StockHistoryCode.BOTTLE_EXHAUSTED, user):
-                    item.exhausted_at = timezone.now()
-                    item.save()
-
+        record_bottle_action(self.get_object(), request.user, serializer.validated_data['action'])
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
@@ -1838,6 +1740,17 @@ class StockDetail(StockApiMixin, OutputOptionsMixin, RetrieveUpdateDestroyAPI):
     output_options = StockOutputOptions
 
 
+class BottleReceipt(StockList):
+    """Use native creation, serial checks and audit without granting stock.add."""
+
+    http_method_names = ['post', 'options']
+    permission_classes = [BottleMember]
+
+    def post(self, request, *args, **kwargs):
+        validate_receipt(request)
+        return self.create(request, *args, **kwargs)
+
+
 class StockItemSerialNumbers(RetrieveAPI):
     """View extra serial number information for a given stock item.
 
@@ -2125,5 +2038,6 @@ stock_api_urls = [
         name='api-stock-status-codes',
     ),
     # Anything else
+    path('receive-bottles/', BottleReceipt.as_view(), name='api-stock-receive-bottles'),
     path('', StockList.as_view(), name='api-stock-list'),
 ]

@@ -65,6 +65,12 @@ from users.serializers import (
 )
 
 from users.stockroom_members import StockroomMembers
+from users.stockroom_permissions import (
+    StockroomGroupDefinitionPermission,
+    check_password_reset,
+    check_user_update,
+    stockroom_restricted,
+)
 
 logger = structlog.get_logger('inventree')
 
@@ -189,15 +195,6 @@ class RoleDetails(RetrieveAPI):
         return self.request.user
 
 
-def is_stockroom_lead(user):
-    """Only a direct grant from provisioning identifies the lab lead, not a group."""
-    from users.stockroom_members import MANAGE
-
-    return user.user_permissions.filter(
-        content_type__app_label='auth', content_type__model='user', codename=MANAGE
-    ).exists()
-
-
 class UserDetail(RetrieveUpdateDestroyAPI):
     """Detail endpoint for a single user.
 
@@ -211,19 +208,14 @@ class UserDetail(RetrieveUpdateDestroyAPI):
     permission_classes = [InvenTree.permissions.StaffRolePermissionOrReadOnly]
 
     def perform_update(self, serializer):
-        actor = self.request.user
         # The separate /me/ endpoint has no pk and only exposes profile fields.
-        if settings.STOCKROOM_PROFILE and not actor.is_superuser and 'pk' in self.kwargs:
-            target = serializer.instance
-            if target.is_superuser or is_stockroom_lead(target):
-                raise exceptions.PermissionDenied()
-            if (target.is_staff or serializer.validated_data.get('is_staff')) and not is_stockroom_lead(actor):
-                raise exceptions.PermissionDenied()
+        if 'pk' in self.kwargs:
+            check_user_update(self.request.user, serializer.instance, serializer.validated_data)
         return super().perform_update(serializer)
 
     def perform_destroy(self, instance):
         """Override destroy method to ensure sessions are deleted first."""
-        if settings.STOCKROOM_PROFILE and not self.request.user.is_superuser:
+        if stockroom_restricted(self.request.user):
             raise exceptions.PermissionDenied(_('Deactivate the account instead.'))
         # Remove all sessions for this user
         if sessions := instance.usersession_set.all():
@@ -240,7 +232,7 @@ class UserDetailSetPassword(UpdateAPI):
     role_required = 'admin.change'
 
     def get_permissions(self):
-        if settings.STOCKROOM_PROFILE and not self.request.user.is_superuser:
+        if stockroom_restricted(self.request.user):
             return [
                 InvenTree.permissions.IsAuthenticatedNotOAuth2(),
                 InvenTree.permissions.StaffRolePermissionOrReadOnly(),
@@ -259,12 +251,9 @@ class UserDetailSetPassword(UpdateAPI):
     def perform_update(self, serializer):
         """Set the password for the user."""
         user: User = serializer.instance
-        if settings.STOCKROOM_PROFILE and not self.request.user.is_superuser:
+        if stockroom_restricted(self.request.user):
             user = User.objects.select_for_update().get(pk=user.pk)
-            if user.is_staff or user.is_superuser or is_stockroom_lead(user):
-                raise exceptions.PermissionDenied()
-            if serializer.validated_data.get('override_warning'):
-                raise exceptions.PermissionDenied()
+            check_password_reset(user, serializer.validated_data)
 
         password: str = serializer.validated_data.get('password', None)
         overwrite: bool = serializer.validated_data.get('override_warning', False)
@@ -393,6 +382,8 @@ class GroupOutputOptions(OutputConfiguration):
 class GroupDetail(GroupMixin, OutputOptionsMixin, RetrieveUpdateDestroyAPI):
     """Detail endpoint for a particular auth group."""
 
+    permission_classes = [StockroomGroupDefinitionPermission]
+
     output_options = GroupOutputOptions
 
 
@@ -425,6 +416,8 @@ class RuleSetList(RuleSetMixin, ListAPI):
 
 class RuleSetDetail(RuleSetMixin, RetrieveUpdateDestroyAPI):
     """Detail endpoint for a particular RuleSet instance."""
+
+    permission_classes = [StockroomGroupDefinitionPermission]
 
 
 def check_token_reauthentication(request) -> Response | None:

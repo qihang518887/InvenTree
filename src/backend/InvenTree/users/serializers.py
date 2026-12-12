@@ -33,6 +33,7 @@ from .models import (
 )
 from .permissions import check_user_role, prefetch_rule_sets
 from .ruleset import RULESET_CHOICES, RULESET_PERMISSIONS, RuleSetEnum
+from .stockroom_permissions import check_group_assignment, is_stockroom_lead
 
 
 class OwnerSerializer(InvenTreeModelSerializer):
@@ -441,6 +442,19 @@ class ExtendedUserSerializer(UserSerializer):
             user.tip_results.all(), many=True, context=self.context
         ).data
 
+    def get_fields(self):
+        """Allow a mobile full update to leave the existing email untouched."""
+        fields = super().get_fields()
+        if settings.STOCKROOM_PROFILE and 'email' in fields:
+            fields['email'].required = False
+        return fields
+
+    def validate_group_ids(self, groups):
+        """Apply the same group boundary when creating and editing a member."""
+        if settings.STOCKROOM_PROFILE and groups:
+            check_group_assignment(self.context['request'].user, groups)
+        return groups
+
     def validate_is_superuser(self, value):
         """Only a superuser account can adjust this value!"""
         request_user = self.context['request'].user
@@ -531,6 +545,8 @@ class MeUserSerializer(FilterableSerializerMixin, ExtendedUserSerializer):
             *(f for f in ExtendedUserSerializer.Meta.fields if f != 'group_ids'),
             'roles',
             'permissions',
+            'stockroom_lead',
+            'can_use_bottles',
             'tips',
         ]
 
@@ -542,6 +558,18 @@ class MeUserSerializer(FilterableSerializerMixin, ExtendedUserSerializer):
         ]
 
     profile = UserProfileSerializer(many=False, read_only=True)
+    stockroom_lead = serializers.SerializerMethodField()
+    can_use_bottles = serializers.SerializerMethodField()
+
+    def get_stockroom_lead(self, user: User) -> bool:
+        """Group membership alone never designates a lab lead."""
+        return bool(settings.STOCKROOM_PROFILE and user.is_staff and is_stockroom_lead(user))
+
+    def get_can_use_bottles(self, user: User) -> bool:
+        """Use the same decision as the bottle endpoints."""
+        from stock.bottle_permissions import can_use_bottles
+
+        return bool(can_use_bottles(user))
 
     # Roles and permissions are only computed (and included) when the
     # request explicitly asks for them via '?roles=true' - they require
