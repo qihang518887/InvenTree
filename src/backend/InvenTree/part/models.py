@@ -1068,15 +1068,9 @@ class Part(
     def get_next_serial_number(self):
         """Return the 'next' serial number in sequence."""
         if self.trackable and self.IPN and get_global_setting('STOCK_BOTTLE_WORKSPACE'):
-            # Count the legacy separator (and the old leaked '+' marker) without
-            # rewriting existing labels. Archived bottles remain in this queryset.
-            prefix = self.IPN.replace('-', '_')
-            pattern = re.compile(rf'(?:{re.escape(self.IPN)}|{re.escape(prefix)})[-_]([0-9]+)\+?')
-            serials = StockModels.StockItem.objects.filter(part=self).exclude(
-                serial__isnull=True
-            ).values_list('serial', flat=True)
-            highest = max((int(m[1]) for sn in serials.iterator() if (m := pattern.fullmatch(sn))), default=0)
-            return f'{prefix}_{highest + 1:04d}'
+            from .stockroom_numbering import next_bottle_serial
+
+            return next_bottle_serial(self)
 
         sn = self.get_latest_serial_number()
 

@@ -31,7 +31,7 @@ from audit.helpers import audit_event, write_batched
 from build.serializers_brief import BuildBriefSerializer
 from common.settings import get_global_setting
 from stock.bottle_expiry import ORIGINAL_EXPIRY_SOURCE, bottle_expiry_due
-from stock.generators import bottle_serial_input
+from part.stockroom_numbering import bottle_serial_input
 from generic.states.fields import InvenTreeCustomStatusSerializerMixin
 from importer.registry import register_importer
 from InvenTree.fields import PrefetchedPrimaryKeyRelatedField

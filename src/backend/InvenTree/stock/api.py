@@ -59,9 +59,10 @@ from InvenTree.mixins import (
 )
 from InvenTree.serializers import EmptySerializer, apply_duplicate_copy_options
 from part.models import BomItem, Part, PartCategory
+from part.stockroom_numbering import bottle_serial_input
 from stock.bottle_permissions import BottleActionPermission, BottleMember, validate_receipt
 from stock.bottle_workflow import record_bottle_action, record_loan, redirect_loan
-from stock.generators import bottle_serial_input, generate_batch_code, generate_serial_number
+from stock.generators import generate_batch_code, generate_serial_number
 from stock.models import (
     StockItem,
     StockItemTestResult,

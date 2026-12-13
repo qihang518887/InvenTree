@@ -148,9 +148,11 @@ export function PartListTable({
     refreshRef.current = table.refreshTable;
   }, [table.refreshTable]);
 
+  const stockroom = globalSettings.isSet('STOCK_BOTTLE_WORKSPACE');
   const initialPartData = useMemo(() => {
-    return defaultPartData ?? props?.params ?? {};
-  }, [defaultPartData, props?.params]);
+    const data = defaultPartData ?? props?.params ?? {};
+    return stockroom ? { ...data, IPN: '' } : data;
+  }, [defaultPartData, props?.params, stockroom]);
 
   const [selectedPart, setSelectedPart] = useState<any>({});
 
@@ -201,6 +203,7 @@ export function PartListTable({
     fields: duplicatePartFields,
     initialData: {
       ...selectedPart,
+      ...(stockroom && { IPN: '' }),
       active: true,
       locked: false
     },

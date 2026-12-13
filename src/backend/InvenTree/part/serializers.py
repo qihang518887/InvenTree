@@ -37,6 +37,7 @@ from pricing.models import PartPricing
 from pricing.serializers import PartSalePriceSerializer
 from users.serializers import UserSerializer
 
+from . import stockroom_numbering
 from .models import (
     BomItem,
     BomItemSubstitute,
@@ -75,6 +76,7 @@ class CategoryDeleteSerializer(serializers.Serializer):
 
 @register_importer()
 class CategorySerializer(
+    stockroom_numbering.CategoryNumbering,
     InvenTree.serializers.FilterableSerializerMixin,
     DataImportExportSerializerMixin,
     InvenTree.serializers.InvenTreeModelSerializer,
@@ -490,6 +492,7 @@ class DefaultLocationSerializer(InvenTree.serializers.InvenTreeModelSerializer):
 
 @register_importer()
 class PartSerializer(
+    stockroom_numbering.PartNumbering,
     InvenTree.serializers.FilterableSerializerMixin,
     DataImportExportSerializerMixin,
     InvenTree.serializers.InvenTreeTaggitSerializer,
@@ -984,9 +987,6 @@ class PartSerializer(
                 raise serializers.ValidationError(
                     _('The IPN of an existing part cannot be changed')
                 )
-
-        elif value and get_global_setting('STOCK_BOTTLE_WORKSPACE'):
-            value = value.replace('-', '_')
 
         return value
 

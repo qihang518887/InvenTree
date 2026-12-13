@@ -1,6 +1,5 @@
 """Generator functions for the stock app."""
 
-import re
 from inspect import signature
 from typing import Optional
 
@@ -92,15 +91,6 @@ def generate_batch_code(**kwargs):
 
     # Ensure the generated value fits within the StockItem.batch field
     return batch.strip()[:BATCH_CODE_MAX_LENGTH]
-
-
-def bottle_serial_input(part, serials, quantity):
-    """Expand a bottle starting number with native batch syntax only for a batch."""
-    if quantity > 1 and part.IPN and common.models.InvenTreeSetting.get_setting('STOCK_BOTTLE_WORKSPACE'):
-        prefix = re.escape(part.IPN.replace('-', '_'))
-        if re.fullmatch(rf'{prefix}_[0-9]+', str(serials)):
-            return f'{serials}+'
-    return serials
 
 
 def generate_serial_number(part=None, quantity=1, **kwargs) -> Optional[str]:

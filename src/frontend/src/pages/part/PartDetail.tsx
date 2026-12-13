@@ -634,6 +634,7 @@ export default function PartDetail() {
     fields: duplicatePartFields,
     initialData: {
       ...part,
+      ...(globalSettings.isSet('STOCK_BOTTLE_WORKSPACE') && { IPN: '' }),
       active: true,
       locked: false
     },

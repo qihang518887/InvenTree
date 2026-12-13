@@ -105,7 +105,7 @@ export default function CategoryDetail() {
     url: ApiEndpoints.category_list,
     pk: id,
     title: t`Edit Part Category`,
-    fields: partCategoryFields({}),
+    fields: partCategoryFields({ stockroomCode: category.stockroom_code }),
     onFormSuccess: refreshInstance
   });
 

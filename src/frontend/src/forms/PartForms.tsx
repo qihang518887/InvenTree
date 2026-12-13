@@ -157,6 +157,15 @@ export function usePartFields({
       }
     };
 
+    if (create && globalSettings.isSet('STOCK_BOTTLE_WORKSPACE')) {
+      fields.IPN = {
+        label: t`本级缩写`,
+        description: t`只填本级缩写，模板或独立规格如 ch4o，变体如 ar_500。系统自动添加分类或模板前缀，完整规格号最多 95 个字符。`,
+        required: true,
+        allow_blank: false
+      };
+    }
+
     // Additional fields for creation
     if (create && !virtual) {
       fields.copy_category_parameters = {
@@ -272,10 +281,13 @@ export function usePartFields({
  * Construct a set of fields for creating / editing a PartCategory instance
  */
 export function partCategoryFields({
-  create
+  create = false,
+  stockroomCode
 }: {
   create?: boolean;
+  stockroomCode?: string;
 }): ApiFormFieldSet {
+  const stockroom = useGlobalSettingsState().isSet('STOCK_BOTTLE_WORKSPACE');
   const fields: ApiFormFieldSet = useMemo(() => {
     const fields: ApiFormFieldSet = {
       parent: {
@@ -283,6 +295,15 @@ export function partCategoryFields({
         required: false
       },
       name: {},
+      ...(stockroom && {
+        stockroom_code: {
+          label: t`本级分类缩写`,
+          description: t`只填本级单段缩写，不含上级前缀。保存后不可修改。`,
+          required: create,
+          allow_blank: !create,
+          disabled: !create && !!stockroomCode
+        }
+      }),
       description: {},
       default_location: {
         filters: {
@@ -308,7 +329,7 @@ export function partCategoryFields({
     }
 
     return fields;
-  }, [create]);
+  }, [create, stockroom, stockroomCode]);
 
   return fields;
 }

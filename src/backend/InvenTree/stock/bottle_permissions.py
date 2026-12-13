@@ -73,6 +73,7 @@ def confirm_inactive_return(item, user, confirmation):
 def validate_receipt(request):
     """Only complete new serialized bottles, not arbitrary native stock records."""
     from part.models import Part
+    from part.stockroom_numbering import bottle_serial_input
     from stock.models import StockLocation
 
     data = request.data
@@ -84,13 +85,20 @@ def validate_receipt(request):
     serials = data.get('serial_numbers')
     if not isinstance(serials, str) or not serials.strip():
         raise ValidationError({'serial_numbers': '请提供瓶号。'})
-    if str(data.get('quantity')) != '1':
-        raise ValidationError({'quantity': '组员每次登记一瓶。'})
+    quantity = data.get('quantity')
+    if quantity == '1':  # Legacy single-bottle clients
+        quantity = 1
+    if type(quantity) is not int or not 1 <= quantity <= 100:
+        raise ValidationError({'quantity': '每次入库数量必须为 1 至 100 的整数。'})
     for key in ('part', 'location'):
         value = str(data.get(key, ''))
         if not value.isascii() or not value.isdecimal() or len(value) > 18 or not int(value):
             raise ValidationError({key: '请提供有效的正整数。'})
-    if not Part.objects.filter(pk=data['part'], active=True, trackable=True, is_template=False).exists():
+    part = Part.objects.filter(pk=data['part'], active=True, trackable=True, is_template=False).only('IPN').first()
+    if not part:
         raise ValidationError({'part': '请选择已有且启用的可追踪规格。'})
+    # Only accept a start number that StockList can expand into a serialized batch.
+    if quantity > 1 and bottle_serial_input(part, serials, quantity) == serials:
+        raise ValidationError({'serial_numbers': '批量入库请提交本规格的起始瓶号。'})
     if not StockLocation.objects.filter(pk=data['location'], structural=False).exists():
         raise ValidationError({'location': '请选择可存放试剂的柜层。'})

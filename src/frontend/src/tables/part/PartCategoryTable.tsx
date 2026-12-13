@@ -115,13 +115,18 @@ export function PartCategoryTable({ parentId }: Readonly<{ parentId?: any }>) {
     keepOpenOption: true
   });
 
-  const [selectedCategory, setSelectedCategory] = useState<number>(-1);
+  const [selectedCategory, setSelectedCategory] = useState<{
+    pk: number;
+    stockroom_code?: string;
+  }>({ pk: -1 });
 
-  const editCategoryFields = partCategoryFields({ create: false });
+  const editCategoryFields = partCategoryFields({
+    stockroomCode: selectedCategory.stockroom_code
+  });
 
   const editCategory = useEditApiFormModal({
     url: ApiEndpoints.category_list,
-    pk: selectedCategory,
+    pk: selectedCategory.pk,
     title: t`Edit Part Category`,
     fields: editCategoryFields,
     onFormSuccess: (record: any) => table.updateRecord(record)
@@ -176,7 +181,7 @@ export function PartCategoryTable({ parentId }: Readonly<{ parentId?: any }>) {
         RowEditAction({
           hidden: !can_edit,
           onClick: () => {
-            setSelectedCategory(record.pk);
+            setSelectedCategory(record);
             editCategory.open();
           }
         })

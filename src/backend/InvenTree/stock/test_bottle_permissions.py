@@ -151,6 +151,48 @@ class BottlePermissionsTest(TestCase):
         self.assertEqual(self.api.post('/api/stock/', batch, format='json').status_code, 400)
         self.assertEqual(StockItem.objects.filter(part=part).count(), 4)
 
+    def test_member_batch_receipt(self):
+        part = Part.objects.create(name='Member batch', IPN='lab_ar_500', trackable=True)
+        shelf = StockLocation.objects.create(name='Shelf')
+        receive = '/api/stock/receive-bottles/'
+        payload = {'part': part.pk, 'location': shelf.pk, 'quantity': 6,
+                   'serial_numbers': 'lab_ar_500_0001', 'batch': 'A'}
+
+        def submit(**changes):
+            return self.api.post(receive, {**payload, **changes}, format='json')
+
+        self.assertEqual(self.api.post('/api/stock/', payload, format='json').status_code, 403)
+        self.assertEqual(submit(status=10).status_code, 400)
+        for invalid in (0, -1, 1.5, True, '1e2', 101):
+            self.assertEqual(submit(quantity=invalid).status_code, 400)
+        no_serial = {k: v for k, v in payload.items() if k != 'serial_numbers'}
+        self.assertEqual(self.api.post(receive, no_serial, format='json').status_code, 400)
+        for invalid in ('', ' ', None, 'other_0001', 'lab_ar_500_0001+', '1-6', '1,2,3,4,5,6', ['1']):
+            self.assertEqual(submit(serial_numbers=invalid).status_code, 400)
+        self.assertFalse(StockItem.objects.filter(part=part).exists())
+
+        for start in (1, 7):
+            first = self.api.get(f'/api/part/{part.pk}/serial-numbers/').data['next']
+            self.assertEqual(first, f'lab_ar_500_{start:04d}')
+            response = submit(serial_numbers=first)
+            self.assertEqual(response.status_code, 201, response.data)
+            self.assertCountEqual(
+                [(row['part'], row['serial']) for row in response.data],
+                [(part.pk, f'lab_ar_500_{i:04d}') for i in range(start, start + 6)],
+            )
+            self.assertEqual(submit(serial_numbers=first).status_code, 400)
+        self.assertEqual(part.get_next_serial_number(), 'lab_ar_500_0013')
+        items = StockItem.objects.filter(part=part).order_by('serial')
+        self.assertEqual(list(items.values_list('serial', 'quantity', 'location_id', 'batch')),
+                         [(f'lab_ar_500_{i:04d}', 1, shelf.pk, 'A') for i in range(1, 13)])
+        for item in items:
+            self.assertTrue(stock_events(item).filter(actor_username=self.member.username).exists())
+        self.assertEqual(submit(quantity=1, serial_numbers='lab_ar_500_0015').status_code, 201)
+        self.assertEqual(submit(serial_numbers='lab_ar_500_0013').status_code, 400)
+        self.assertEqual(StockItem.objects.filter(part=part).count(), 13)
+        self.assertEqual(submit(quantity=100, serial_numbers='lab_ar_500_0016').status_code, 201)
+        self.assertEqual(StockItem.objects.filter(part=part, quantity=1).count(), 113)
+
     def test_upgrade(self):
         group = self.group
         group.permissions.remove(group.permissions.get(codename=BORROW))
