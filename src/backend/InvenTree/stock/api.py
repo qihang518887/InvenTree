@@ -46,6 +46,7 @@ from InvenTree.filters import (
     NumberOrNullFilter,
 )
 from InvenTree.helpers import extract_serial_numbers, generateTestKey, str2bool
+from common.stockroom_folders import StockroomFolderMixin
 from InvenTree.mixins import (
     ActionLockMixin,
     CreateAPI,
@@ -728,7 +729,7 @@ class StockPartBottleSummary(GenericAPIView):
 
 
 class StockLocationDetail(
-    StockLocationMixin, OutputOptionsMixin, CustomRetrieveUpdateDestroyAPI
+    StockroomFolderMixin, StockLocationMixin, OutputOptionsMixin, CustomRetrieveUpdateDestroyAPI
 ):
     """API endpoint for detail view of StockLocation object."""
 

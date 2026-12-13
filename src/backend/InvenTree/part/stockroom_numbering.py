@@ -75,7 +75,7 @@ class CategoryNumbering:
         if instance and code is None and 'parent' not in data:
             return data
         if instance and data.get('parent', instance.parent) != instance.parent and previous:
-            raise serializers.ValidationError({'parent': '已编号分类不能更换上级'})
+            code = previous
         if instance and code is None:
             return data
         if not code or not re.fullmatch('[A-Za-z0-9]+', code):
@@ -97,10 +97,14 @@ class CategoryNumbering:
             code = self.validated_data['metadata'][CODE]
             parent = self.validated_data.get('parent')
             if self.instance:
-                current = categories.get(pk=self.instance.pk)
+                current = categories.select_for_update().get(pk=self.instance.pk)
                 if current.metadata.get(CODE) not in (None, '', code):
                     raise serializers.ValidationError({CODE: '该分类已编号，请刷新'})
                 parent = self.validated_data.get('parent', current.parent)
+                if current.parent_id != getattr(parent, 'pk', None):
+                    from common.stockroom_folders import check_empty
+
+                    check_empty(current)
                 categories = categories.exclude(pk=current.pk)
             if categories.filter(parent=parent, metadata__stockroom_code=code).exists():
                 raise serializers.ValidationError({CODE: '同级分类缩写已被占用'})

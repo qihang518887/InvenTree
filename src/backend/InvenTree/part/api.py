@@ -36,6 +36,7 @@ from InvenTree.filters import (
     NumericInFilter,
 )
 from InvenTree.helpers import str2bool
+from common.stockroom_folders import StockroomFolderMixin
 from InvenTree.mixins import (
     CreateAPI,
     CustomRetrieveUpdateDestroyAPI,
@@ -247,7 +248,7 @@ class CategoryList(
     search_fields = ['name', 'description', 'pathstring']
 
 
-class CategoryDetail(CategoryMixin, OutputOptionsMixin, CustomRetrieveUpdateDestroyAPI):
+class CategoryDetail(StockroomFolderMixin, CategoryMixin, OutputOptionsMixin, CustomRetrieveUpdateDestroyAPI):
     """API endpoint for detail view of a single PartCategory object."""
 
     output_options = CategoryOutputOption

@@ -285,7 +285,15 @@ class BarcodeGenerate(CreateAPIView):
 
         barcode_data = plugin.base.barcodes.helper.generate_barcode(model_instance)
 
-        return Response({'barcode': barcode_data}, status=status.HTTP_200_OK)
+        result = {'barcode': barcode_data}
+        if request.query_params.get('matrix') == '1' and barcode_data:
+            import qrcode
+
+            qr = qrcode.QRCode()
+            qr.add_data(barcode_data)
+            result['matrix'] = qr.get_matrix()
+
+        return Response(result, status=status.HTTP_200_OK)
 
 
 class BarcodeAssign(RowLockMixin, BarcodeView):
