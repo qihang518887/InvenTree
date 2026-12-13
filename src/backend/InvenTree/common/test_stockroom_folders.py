@@ -60,6 +60,35 @@ class StockroomFolderTests(TestCase):
             content_type__model='part', object_pk=str(self.spec.pk), action=AuditLogEntry.Action.DELETE
         ).exists())
 
+    def test_shelf_storage_switch(self):
+        from stock.models import StockLocation
+
+        shelf = StockLocation.objects.create(name='Shelf', structural=True)
+        url = f'/api/stock/location/{shelf.pk}/'
+        data = {'name': shelf.name, 'parent': None, 'description': '', 'structural': False}
+        self.assertEqual(self.api.put(url, data, format='json').status_code, 200)
+        shelf.refresh_from_db()
+        self.assertFalse(shelf.structural)
+        data['structural'] = True
+        bottle = StockItem.objects.create(part=self.spec, serial='test_0001', quantity=1, location=shelf)
+        self.assertEqual(self.api.put(url, data, format='json').status_code, 400)
+        StockItem.objects.filter(pk=bottle.pk).update(location=None, loan_return_location=shelf)
+        self.assertEqual(self.api.put(url, data, format='json').status_code, 400)
+        StockItem.objects.filter(pk=bottle.pk).update(loan_return_location=None)
+        self.assertEqual(self.api.put(url, data, format='json').status_code, 200)
+
+    def test_parameters_do_not_block_empty_spec(self):
+        from common.models import Parameter, ParameterTemplate
+
+        field = ParameterTemplate.objects.create(name='QA field')
+        result = self.api.post('/api/parameter/', {
+            'model_type': 'part', 'model_id': self.spec.pk, 'template': field.pk, 'data': 'QA',
+        }, format='json')
+        self.assertEqual(result.status_code, 201)
+        self.assertEqual(self.api.delete(self.spec_url).status_code, 204)
+        self.assertFalse(Parameter.objects.filter(pk=result.data['pk']).exists())
+        self.assertTrue(ParameterTemplate.objects.filter(pk=field.pk).exists())
+
     def test_stock_history_survives_removal(self):
         item = StockItem.objects.create(part=self.spec, quantity=1, serial='test_tpl_ar_500_0001')
         self.assertEqual(self.api.delete(self.spec_url).status_code, 400)

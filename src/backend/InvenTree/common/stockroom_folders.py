@@ -95,6 +95,16 @@ class StockroomEmptyDeleteMixin:
 class StockroomFolderMixin(StockroomEmptyDeleteMixin):
     prepare_empty_delete = staticmethod(check_empty)
 
+    def perform_update(self, serializer):
+        from stock.models import StockItem, StockLocation
+
+        location = serializer.instance
+        if (settings.STOCKROOM_PROFILE and isinstance(location, StockLocation)
+                and serializer.validated_data.get('structural')):
+            if StockItem.objects.filter(loan_return_location=location).exists():
+                raise ValidationError('还有试剂应归此处，请先调整应归库位。')
+        super().perform_update(serializer)
+
 
 class StockroomTemplateMixin(StockroomEmptyDeleteMixin):
     def empty_delete_enabled(self):
@@ -104,7 +114,7 @@ class StockroomTemplateMixin(StockroomEmptyDeleteMixin):
         )
 
     def prepare_empty_delete(self, part):
-        from common.models import Attachment, Parameter
+        from common.models import Attachment
         from part.models import Part
         from stock.models import StockItem
 
@@ -117,8 +127,8 @@ class StockroomTemplateMixin(StockroomEmptyDeleteMixin):
             raise ValidationError('已有包装规格或修订版本，不能删除。')
         if StockItem.objects.filter(part=part).exists() or has_stock_history([part.pk]):
             raise ValidationError('存在瓶档或库存历史，不能删除。')
-        if Parameter.objects.filter(model_type__model='part', model_id=part.pk).exists() or Attachment.objects.filter(model_type='part', model_id=part.pk).exists():
-            raise ValidationError('已有参数或附件，不能删除。')
+        if Attachment.objects.filter(model_type='part', model_id=part.pk).exists():
+            raise ValidationError('已有附件，不能删除。')
         if part.check_locked() or part.image or part.barcode_hash:
             raise ValidationError('档案已锁定或关联图片、条码，不能删除。')
         # Do not let an editor cascade-delete related native business records.

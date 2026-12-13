@@ -125,8 +125,6 @@ def prepare_ipn(data, instance):
     template = data.get('variant_of', instance.variant_of if instance else None)
     category = data.get('category', instance.category if instance else None)
     if template:
-        if code.count('_') != 1:
-            raise serializers.ValidationError({'IPN': '只填等级和包装两段缩写，例如 ar_500'})
         if not template.IPN:
             raise serializers.ValidationError({'IPN': '请先补齐模板编号'})
         if category and template.category_id != category.pk:

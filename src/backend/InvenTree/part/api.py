@@ -1537,6 +1537,7 @@ class BomItemSubstituteDetail(RetrieveUpdateDestroyAPI):
 
 
 part_api_urls = [
+    path('', include('part.stockroom_urls')),
     # Base URL for PartCategory API endpoints
     path(
         'category/',

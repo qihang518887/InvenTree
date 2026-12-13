@@ -28,6 +28,7 @@ import type { BarcodeScanItem } from '../../components/barcodes/BarcodeScanItem'
 import PageTitle from '../../components/nav/PageTitle';
 import { showApiErrorMessage } from '../../functions/notifications';
 import { useStockAdjustActions } from '../../hooks/UseStockAdjustActions';
+import { useServerApiState } from '../../states/ServerApiState';
 import BarcodeScanTable from '../../tables/general/BarcodeScanTable';
 
 /**
@@ -37,6 +38,13 @@ import BarcodeScanTable from '../../tables/general/BarcodeScanTable';
  * existing parameters or add new ones without any scan-specific text.
  */
 async function fetchScanDisplay(partId: number): Promise<string | undefined> {
+  if (useServerApiState.getState().server?.settings?.stockroom_profile) {
+    const { data } = await api.get(`${apiUrl(ApiEndpoints.part_list, partId)}display/`);
+    return data.fields
+      .filter((field: any) => field.visible && field.value)
+      .map((field: any) => `${field.name}: ${field.value} ${field.units || ''}`.trim())
+      .join(' · ') || undefined;
+  }
   const response = await api.get(apiUrl(ApiEndpoints.parameter_list), {
     params: { model_type: ModelType.part, model_id: partId, limit: 100 }
   });

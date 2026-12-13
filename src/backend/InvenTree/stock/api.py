@@ -685,11 +685,16 @@ class StockPartBottleSummary(GenericAPIView):
 
     @extend_schema(responses=StockSerializers.StockBottleClassSummarySerializer)
     def get(self, request, *args, **kwargs):
-        """Merge pack sizes which share a template part, across the whole warehouse."""
+        """Group standalone packs by direct category, preserving old template families."""
         part = self.get_object()
         template = part.get_root()
-        # Packaging specifications are the variants; a standalone part is its own spec
-        specs = list(template.get_descendants(include_self=False)) or [template]
+        siblings = not part.is_template and not part.variant_of_id and part.category_id and part.trackable
+        if siblings:
+            specs = list(Part.objects.filter(
+                category_id=part.category_id, variant_of__isnull=True, is_template=False, trackable=True
+            ))
+        else:
+            specs = list(template.get_descendants(include_self=False)) or [template]
         rows = (
             StockItem.objects.filter(
                 bottle_inventory_scope(),
@@ -718,7 +723,7 @@ class StockPartBottleSummary(GenericAPIView):
         data = {
             'part': part.pk,
             'template': template.pk,
-            'name': template.name,
+            'name': part.category.name if siblings else template.name,
             'ipn': template.IPN,
             'unopened': unopened,
             'opened': opened,
