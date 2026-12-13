@@ -1,0 +1,12 @@
+{% extends "label/label_base.html" %}
+{% load barcode %}
+{% block style %}
+body { margin: 0; text-align: center; }
+.bottle-qr { display: block; width: {% if stock_item.serial|length > 75 %}19{% else %}21{% endif %}mm; height: auto; margin: 0 auto; }
+.bottle-id { margin: 0 1mm; font-family: monospace; line-height: 1.15; overflow-wrap: anywhere;
+  font-size: {% if stock_item.serial|length > 75 %}4.8pt{% elif stock_item.serial|length > 42 %}5pt{% elif stock_item.serial|length > 23 %}6pt{% else %}5.5pt{% endif %}; }
+{% endblock style %}
+{% block content %}
+<img class="bottle-qr" alt="QR" src="{% qrcode qr_data border=4 optimize=0 box_size=10 %}">
+<div class="bottle-id">{{ stock_item.serial }}</div>
+{% endblock content %}

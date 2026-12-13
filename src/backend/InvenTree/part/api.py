@@ -36,7 +36,7 @@ from InvenTree.filters import (
     NumericInFilter,
 )
 from InvenTree.helpers import str2bool
-from common.stockroom_folders import StockroomFolderMixin
+from common.stockroom_folders import StockroomFolderMixin, StockroomTemplateMixin
 from InvenTree.mixins import (
     CreateAPI,
     CustomRetrieveUpdateDestroyAPI,
@@ -1097,7 +1097,7 @@ class PartList(
     ]
 
 
-class PartDetail(PartMixin, OutputOptionsMixin, RetrieveUpdateDestroyAPI):
+class PartDetail(StockroomTemplateMixin, PartMixin, OutputOptionsMixin, RetrieveUpdateDestroyAPI):
     """API endpoint for detail view of a single Part object."""
 
     output_options = PartOutputOptions
