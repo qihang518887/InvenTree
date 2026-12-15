@@ -7,7 +7,8 @@ x-backend: &backend
   env_file: contrib/container/docker.dev.env
   environment:
     INVENTREE_SITE_URL: http://192.168.0.2:8000
-    INVENTREE_ALLOWED_HOSTS: '127.0.0.1'
+    # Trusted LAN development only. Restrict to the real domain in production.
+    INVENTREE_ALLOWED_HOSTS: '*'
     INVENTREE_STOCKROOM: 'True'
     INVENTREE_LANGUAGE: zh-hans
     INVENTREE_TIMEZONE: Asia/Shanghai
@@ -48,8 +49,7 @@ services:
         condition: service_healthy
     command: ['bash', '-ec', 'cd src/backend/InvenTree && python manage.py migrate --noinput && exec python manage.py runserver 0.0.0.0:8000 --noreload']
     ports:
-      - '127.0.0.1:8000:8000'
-      - '192.168.0.2:8000:8000'
+      - '0.0.0.0:8000:8000'
     healthcheck:
       test: ['CMD', 'curl', '-fsS', 'http://127.0.0.1:8000/api/']
       interval: 15s
